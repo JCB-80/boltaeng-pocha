@@ -1,0 +1,8 @@
+{
+  "method": "Offline Chrome with real entry points and a clean isolated profile. No saved state injected.",
+  "pass": true,
+  "initialIncome": 350,
+  "candidateIncome": 763,
+  "originalIncome": 350,
+  "satisfaction": 95
+}

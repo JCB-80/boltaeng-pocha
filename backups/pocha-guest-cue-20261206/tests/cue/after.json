@@ -1,0 +1,444 @@
+{
+  "scope": "Offline Chrome, clean profile, virtual clock, real local entry and touchscreen. A four-person queue is reached in the ordinary game.",
+  "mode": "after",
+  "cases": [
+    {
+      "locale": "ko-KR",
+      "width": 320,
+      "height": 568,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ko-KR-320-100-miss.png",
+          "sha256": "f472d1b5126032f53680ff056095e702e2db554715f0fe177c6aa8b6b793e2a2"
+        },
+        {
+          "name": "soon",
+          "file": "after-ko-KR-320-100-soon.png",
+          "sha256": "ff6634f0f749e0195f0cd4b173c6b09288bd0adda05680f549ba684d47ae1ebb"
+        },
+        {
+          "name": "now",
+          "file": "after-ko-KR-320-100-now.png",
+          "sha256": "405344140ce9dfbb0e4a87086018449832590192070d2f9fac7141b0351f4fbe"
+        },
+        {
+          "name": "served",
+          "file": "after-ko-KR-320-100-served.png",
+          "sha256": "e52d08053d759485edde59b3fe52002cfb3df8bd6ab2248483da7698d75a8694"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "ko-KR",
+      "width": 360,
+      "height": 780,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ko-KR-360-100-miss.png",
+          "sha256": "e794496abc12d5e2c453df55d0a588edb8ced103be0d866767c2d2cd209aced7"
+        },
+        {
+          "name": "soon",
+          "file": "after-ko-KR-360-100-soon.png",
+          "sha256": "9de1f6dbfbc21bf7aaae02298ee466b565ba1f49c4d97d6dc60c7f5e1288bc17"
+        },
+        {
+          "name": "now",
+          "file": "after-ko-KR-360-100-now.png",
+          "sha256": "cf11719930e2c1292aa437fbbff35f6cd98754da6e017433925842ddb119eb1c"
+        },
+        {
+          "name": "served",
+          "file": "after-ko-KR-360-100-served.png",
+          "sha256": "a21499bede6c371adf77c9f681de0c0470073ac7a88e3aac2a5f4a99aec80555"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "ko-KR",
+      "width": 412,
+      "height": 915,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ko-KR-412-100-miss.png",
+          "sha256": "a6cbf21f1da72cbce9ecfd9b6495a1d751982cd610d79622f396401caa936e48"
+        },
+        {
+          "name": "soon",
+          "file": "after-ko-KR-412-100-soon.png",
+          "sha256": "dc7aa49c8cbc426116ca5f91eb37015565938245ce4c3d5cbc21971c6ef2ae1d"
+        },
+        {
+          "name": "now",
+          "file": "after-ko-KR-412-100-now.png",
+          "sha256": "b07bd86920836680398aeb800732ccd6053d3d0aceabd1bebe3ea801832766e5"
+        },
+        {
+          "name": "served",
+          "file": "after-ko-KR-412-100-served.png",
+          "sha256": "b6f66803afd5523ce2624c39225353d65cf2d44b0ba9277044695228b2450629"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "ko-KR",
+      "width": 320,
+      "height": 568,
+      "scale": 200,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ko-KR-320-200-miss.png",
+          "sha256": "3d1aa529454408758e3d07c3e74f183bb9beb604b8a867954320f5a6a647960f"
+        },
+        {
+          "name": "soon",
+          "file": "after-ko-KR-320-200-soon.png",
+          "sha256": "b156f450f4218549568df4ee21bbd162bcb9ccbc0c2a952343dc95dd81c1b22c"
+        },
+        {
+          "name": "now",
+          "file": "after-ko-KR-320-200-now.png",
+          "sha256": "429aac0515ceb3a6fbd49738682746350a85e68092a7505ad99aeb56e5cad335"
+        },
+        {
+          "name": "served",
+          "file": "after-ko-KR-320-200-served.png",
+          "sha256": "8ba4226b7e8463239497f06a5c5a97f62e497c29325b307660e170176f5a86c6"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "en-US",
+      "width": 320,
+      "height": 568,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-en-US-320-100-miss.png",
+          "sha256": "f23cce9db927ca1bf09d1b60130ff34086cedc47f369492a3760164f78e86d74"
+        },
+        {
+          "name": "soon",
+          "file": "after-en-US-320-100-soon.png",
+          "sha256": "8a6af1a11282bd93548daa2f236f1b80dc3b8e481c86fbe205aa04b189cb379e"
+        },
+        {
+          "name": "now",
+          "file": "after-en-US-320-100-now.png",
+          "sha256": "493d37f73473c386874be1d4977a5cc87958042b0b3c268fe906280c78cf08c4"
+        },
+        {
+          "name": "served",
+          "file": "after-en-US-320-100-served.png",
+          "sha256": "cb9cdcfcb2e926ff24218b82293fb81ed72ed4f963a6348025d9ea01215b4207"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "en-US",
+      "width": 360,
+      "height": 780,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-en-US-360-100-miss.png",
+          "sha256": "902c1aec0c8cf9e3f7acd82c2e74b6822fc23051b350aea9aa5f012ec3b989b1"
+        },
+        {
+          "name": "soon",
+          "file": "after-en-US-360-100-soon.png",
+          "sha256": "a696150a603dd834ce62365b3d0d957491c06073cfe73362b24af011f1a70d45"
+        },
+        {
+          "name": "now",
+          "file": "after-en-US-360-100-now.png",
+          "sha256": "a7f19ac741fe33cbe42bade9679aeb62b5e3668a864828ada9fca01f818ee126"
+        },
+        {
+          "name": "served",
+          "file": "after-en-US-360-100-served.png",
+          "sha256": "d1c0e18ce7b10b1fcafc92f6a805fd8acd0ff8263ac6c2fc09e49951418a15cb"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "en-US",
+      "width": 412,
+      "height": 915,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-en-US-412-100-miss.png",
+          "sha256": "d02c378c810b90e4481baef9270bf0e7d65a124566d9699708276fe909cb173b"
+        },
+        {
+          "name": "soon",
+          "file": "after-en-US-412-100-soon.png",
+          "sha256": "72eb6b63f2b8a27b92a66ded51c92e594e06cc7d4e2d916e4d061474f2523813"
+        },
+        {
+          "name": "now",
+          "file": "after-en-US-412-100-now.png",
+          "sha256": "c46c6f547aef94d24bb3c633de6b45568e2c3faf7a72db9819284a3456452f6b"
+        },
+        {
+          "name": "served",
+          "file": "after-en-US-412-100-served.png",
+          "sha256": "b28ad34b361841a67788a7a0c0b1e13c5301c5375b747560f00e22fb4bd51fe6"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "en-US",
+      "width": 320,
+      "height": 568,
+      "scale": 200,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-en-US-320-200-miss.png",
+          "sha256": "91e8a504653271fbbc0a0452d6a3fed81056d73c1cc2af639736f209b782c6e6"
+        },
+        {
+          "name": "soon",
+          "file": "after-en-US-320-200-soon.png",
+          "sha256": "5e28d894fcea9e63ae193310ffeb8a38491040e76416a013362cfa70d4a9f715"
+        },
+        {
+          "name": "now",
+          "file": "after-en-US-320-200-now.png",
+          "sha256": "3a5d87eedb328b671b60a2ca31c9c14ae77d60e3d79d539f9780ad3e5365ec93"
+        },
+        {
+          "name": "served",
+          "file": "after-en-US-320-200-served.png",
+          "sha256": "4b783a409a903bc96a28c349b4a80ca1dcb41b25c51bc9a17a0f0fb9107dd555"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "ja-JP",
+      "width": 320,
+      "height": 568,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ja-JP-320-100-miss.png",
+          "sha256": "1ec368a9787812fac930293f8fa73e7094af46fca54c92944a51e214649f8122"
+        },
+        {
+          "name": "soon",
+          "file": "after-ja-JP-320-100-soon.png",
+          "sha256": "89b0226d5f0d8927abd6e1f49dd7ac548d078ac577b1c1d7ea5f4731a6eb435b"
+        },
+        {
+          "name": "now",
+          "file": "after-ja-JP-320-100-now.png",
+          "sha256": "73d2c92a8c5fb71344e017edb79acc6e439e68d3563744fb60f8eebbe48f131a"
+        },
+        {
+          "name": "served",
+          "file": "after-ja-JP-320-100-served.png",
+          "sha256": "46b59d43d0bb4fd644afbe3ce73c58c2fa021f9bbc2f159084ef889bebef4b8e"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "ja-JP",
+      "width": 360,
+      "height": 780,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ja-JP-360-100-miss.png",
+          "sha256": "6cbfae69c59dfa93c2cf6c07212bdbd0c3f1dc0448ce1a28974ecb2249aa345f"
+        },
+        {
+          "name": "soon",
+          "file": "after-ja-JP-360-100-soon.png",
+          "sha256": "19c23556bd16c970d5cf8be372169e1b5f5249420e3ad3b06c1259d131083e30"
+        },
+        {
+          "name": "now",
+          "file": "after-ja-JP-360-100-now.png",
+          "sha256": "1d6a81eb2cfafb3b701fffed25bb1bd3313addce34cc8959e14b022b86a6cb12"
+        },
+        {
+          "name": "served",
+          "file": "after-ja-JP-360-100-served.png",
+          "sha256": "6abc048ff0e848e93d195d00c6867d4ccf47af523229089e430f6f8450c95df1"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "ja-JP",
+      "width": 412,
+      "height": 915,
+      "scale": 100,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ja-JP-412-100-miss.png",
+          "sha256": "419f8f0fe65371fd9ab05850474be6c1777876d7b8f3511ebe6d9dd95e63ceba"
+        },
+        {
+          "name": "soon",
+          "file": "after-ja-JP-412-100-soon.png",
+          "sha256": "3a277685eefd70cede9f0165f4fae6ad556fc3ac4ccb60fe8578700c5d981791"
+        },
+        {
+          "name": "now",
+          "file": "after-ja-JP-412-100-now.png",
+          "sha256": "a1712dfdafe4d4eb6794f2f5bb88e57c672a07c5b265b4fd38f26177c243f6ef"
+        },
+        {
+          "name": "served",
+          "file": "after-ja-JP-412-100-served.png",
+          "sha256": "1010f00f9cf2b59bb4a673f2b7879a79adcd635a3a67dd7197e95812162cb49b"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    },
+    {
+      "locale": "ja-JP",
+      "width": 320,
+      "height": 568,
+      "scale": 200,
+      "screens": [
+        {
+          "name": "miss",
+          "file": "after-ja-JP-320-200-miss.png",
+          "sha256": "5aab789c8a68926f58b0167f9a7198d3c168a6b8e1922b28191d68f1275bb08a"
+        },
+        {
+          "name": "soon",
+          "file": "after-ja-JP-320-200-soon.png",
+          "sha256": "309f9940e1c768fe496db62db59247605f7a7917f37f6404a82816045cbc2071"
+        },
+        {
+          "name": "now",
+          "file": "after-ja-JP-320-200-now.png",
+          "sha256": "3b069928624761f12a92ec87bbc255117272f663f509f888ecb83408f67f8697"
+        },
+        {
+          "name": "served",
+          "file": "after-ja-JP-320-200-served.png",
+          "sha256": "774d185bdef50b0a050b7512978ef6b4726a820632291cd9e8ccd91c024a6dea"
+        }
+      ],
+      "seen": {
+        "forwardSoon": true,
+        "forwardNow": true,
+        "backwardSoon": true,
+        "backwardNow": true
+      },
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "browser": "158.0.8127.108",
+  "source": {
+    "animal.css": "ebaea3c562dde033e1c5b77ee41c759fe0cde9696a7c28f441dc53b5f40ad928",
+    "fire.css": "59ea791b9e16df568ce647f946a0625f5dff6e6c8bed4ddc5ccc1c3434daaaff",
+    "game.js": "8407531f4fab57712af6b12ba0f48650790870ce5e6dc654f1ecadbe61bc512d",
+    "griddle.css": "e68f0a73025b6070777cc3558edd3226c20128511658a881de22f37d87b1789c",
+    "guest-cue.css": "890f37103df97e0930b32e39b3a31cdf98f35a48dcfa19e16a71bb90090680ed",
+    "index.html": "b4ef255fed7e3cab78ea3857299b1778d09443b815317841a82f975db0cfc3fd",
+    "lobby.css": "c1b85b80adecbdba1dfa020392dc242414eb67503b6a031a7e21f21c3a799fa2",
+    "lobby.js": "3175c94d5ba571bc862aef5db5fe6a60a69acb534dbae4ad9aa7f5e58d756a3e",
+    "menu.js": "b3aee9e746dd7204ebfae4ad18f01a6c8eeac3c42837ab161ad9b9072cfebdeb",
+    "migration.js": "b38c1da31be7419bd0ecf23f72fdcbff4178a466d475544b8fcb40f262f4e495",
+    "rank.js": "f5a36766fc6b6efc1b629d425aa967f1594877eb5aebc3aa49f49be31f12f747",
+    "reactions.css": "79cd6c8c0713a9b5404807a17733a90c6d18fac0e6a8237d64be01bd7b047167",
+    "satisfaction.css": "e8f7085aae15e356db224305e871acc5dbd19f74a7ce8cf5f70421363b7f586c"
+  },
+  "pass": true
+}

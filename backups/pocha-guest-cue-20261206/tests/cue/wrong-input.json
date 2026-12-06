@@ -1,0 +1,36 @@
+{
+  "scope": "Offline Chrome, synthetic touchscreen, fixed seed and virtual clock; normal entry, no saved state injected.",
+  "builds": {
+    "baseline": {
+      "steps": [
+        "rice",
+        "grill",
+        "sauce"
+      ],
+      "before": 35,
+      "afterStep": 33,
+      "wrongStep": "순서 실수 · 대기 −2초",
+      "afterItem": 31,
+      "wrongItem": "재료 실수 · 대기 −2초",
+      "satisfaction": "100",
+      "income": "350",
+      "phase": "pick"
+    },
+    "candidate": {
+      "steps": [
+        "rice",
+        "grill",
+        "sauce"
+      ],
+      "before": 35,
+      "afterStep": 33,
+      "wrongStep": "순서 실수 · 대기 −2초",
+      "afterItem": 31,
+      "wrongItem": "재료 실수 · 대기 −2초",
+      "satisfaction": "100",
+      "income": "350",
+      "phase": "pick"
+    }
+  },
+  "pass": true
+}

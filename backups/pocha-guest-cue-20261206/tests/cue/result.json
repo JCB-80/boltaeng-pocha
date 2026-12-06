@@ -1,0 +1,12 @@
+{
+  "scope": "Offline Chrome with a clean profile, virtual clock and touchscreen. No stored game state injected.",
+  "cases": [
+    {
+      "locale": "ko-KR",
+      "width": 320,
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "pass": true
+}

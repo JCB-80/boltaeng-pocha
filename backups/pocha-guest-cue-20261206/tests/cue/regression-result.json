@@ -1,0 +1,17 @@
+{
+  "scope": "Offline Chrome, real game entry, virtual clock, touchscreen",
+  "errors": [],
+  "after400ms": {
+    "position": 30.303030303030297,
+    "start": 33,
+    "width": 28
+  },
+  "firstMiss": "실패! 다시 · 만족도 −5",
+  "floor": 0,
+  "highFire": {
+    "oneLapSeconds": 2.64,
+    "satisfactionAfterMissAndBurn": 95,
+    "searTip": 35
+  },
+  "pass": true
+}

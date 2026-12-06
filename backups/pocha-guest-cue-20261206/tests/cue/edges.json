@@ -1,0 +1,14 @@
+{
+  "scope": "Offline Chrome, normal game entry, virtual clock, touchscreen. No stored game state injected.",
+  "cases": [
+    {
+      "scale": 100,
+      "pass": true
+    },
+    {
+      "scale": 200,
+      "pass": true
+    }
+  ],
+  "pass": true
+}
