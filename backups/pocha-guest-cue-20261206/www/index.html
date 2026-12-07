@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#221821">
+  <title>볼탱이 철판 포차</title>
+  <link rel="stylesheet" href="griddle.css">
+  <link rel="stylesheet" href="animal.css">
+  <link rel="stylesheet" href="reactions.css">
+  <link rel="stylesheet" href="lobby.css">
+  <link rel="stylesheet" href="fire.css">
+  <link rel="stylesheet" href="satisfaction.css">
+  <link rel="stylesheet" href="guest-cue.css">
+  <script defer src="menu.js"></script>
+  <script defer src="migration.js"></script>
+  <script defer src="rank.js"></script>
+  <script defer src="lobby.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="app" data-phase="welcome">
+    <header>
+      <strong id="time"></strong>
+      <strong id="income"></strong>
+      <span id="combo"></span>
+      <span id="satisfaction" role="status" aria-atomic="true"><span data-i18n="satisfactionShort"></span> <strong id="satisfaction-score"></strong></span>
+      <button type="button" id="pause"><span class="assist" data-i18n="pause">일시정지</span></button>
+    </header>
+
+    <div id="queue"></div>
+    <div class="counter" role="status">
+      <div id="prompt"></div>
+      <div id="notice"></div>
+    </div>
+
+    <div id="pan">
+      <span id="pan-title"></span>
+      <span id="taste" hidden></span>
+      <div id="food" aria-hidden="true" hidden></div>
+      <ol id="recipe" hidden></ol>
+      <div id="heat-track" hidden>
+        <span class="window"></span>
+        <span id="needle"></span>
+        <span id="now" data-i18n="now"></span>
+      </div>
+      <button type="button" id="pan-button"></button>
+      <div id="fire-controls" hidden>
+        <button type="button" id="normal-fire" data-i18n="normalFire"></button>
+        <button type="button" id="high-fire" data-i18n="oneLap"></button>
+      </div>
+    </div>
+    <div id="tray" hidden></div>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <h1 id="settings-title" data-i18n="help">게임 방법</h1>
+      <p id="help-text"></p>
+      <label for="language" data-i18n="language">언어</label>
+      <select id="language">
+        <option value="ko-KR" lang="ko">한국어</option>
+        <option value="en-US" lang="en">English</option>
+        <option value="ja-JP" lang="ja">日本語</option>
+      </select>
+      <button type="button" id="sound"></button>
+      <button type="button" id="resume" data-i18n="resume">계속하기</button>
+      <button type="button" id="to-lobby" data-i18n="lobby">로비 · 순위</button>
+      <button type="button" id="restart" data-i18n="restart">다시 시작</button>
+    </dialog>
+    <dialog id="result" aria-labelledby="result-title">
+      <h1 id="result-title"></h1>
+      <strong id="result-tier"></strong>
+      <dl id="totals"></dl>
+      <button type="button" id="end-lobby" data-i18n="lobby">로비 · 순위</button>
+      <button type="button" id="retry" data-i18n="retry">한 번 더</button>
+    </dialog>
+  </main>
+</body>
+</html>
+

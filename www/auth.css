@@ -1,0 +1,217 @@
+:root {
+  --ad-banner-height: 54px;
+}
+
+body.no-ads {
+  --ad-banner-height: 0px;
+}
+
+#ad-banner-slot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  height: var(--ad-banner-height);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #140d13;
+  border-top: 1px solid rgba(255, 224, 132, 0.22);
+  color: rgba(255, 245, 219, 0.65);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+body.no-ads #ad-banner-slot,
+#ad-banner-slot[hidden] {
+  display: none !important;
+}
+
+#ad-banner-slot.native-active span {
+  opacity: 0;
+}
+
+/* 첫 로그인 & 닉네임 설정 다이얼로그 */
+#auth-dialog {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right)
+         calc(env(safe-area-inset-bottom) + var(--ad-banner-height)) env(safe-area-inset-left);
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: none;
+  background:
+    radial-gradient(ellipse at center top, rgba(131, 66, 30, 0.92), rgba(23, 17, 24, 0.96) 75%),
+    url('assets/lobby-stall-scene.png') center bottom / cover no-repeat;
+  color: var(--paper);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  z-index: 60;
+}
+
+#auth-dialog[open] {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.auth-box {
+  width: min(100%, 400px);
+  margin: auto 0;
+  padding: 22px 18px 20px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #3c2128f2, #25151cf7);
+  border: 2px solid #ca7951;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.auth-badge {
+  align-self: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 224, 132, 0.16);
+  border: 1px solid rgba(255, 224, 132, 0.4);
+  color: #ffe084;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-weight: 900;
+  color: #fff1b3;
+  text-shadow: 0 2px 0 #511715;
+}
+
+.auth-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #f3dcc4;
+  line-height: 1.4;
+}
+
+.auth-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe084;
+  background: rgba(255, 224, 132, 0.12);
+  border: 1px solid rgba(255, 224, 132, 0.35);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.auth-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 4px;
+}
+
+.auth-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.auth-btn.google { background: #ffffff; color: #222222; }
+.auth-btn.kakao  { background: #fee500; color: #191919; }
+.auth-btn.apple  { background: #111111; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); }
+.auth-btn.guest  { background: linear-gradient(135deg, #ff922b, #d9480f); color: #ffffff; }
+
+.auth-nick-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.auth-nick-row input {
+  flex: 1;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid #ca7951;
+  background: #1b1117;
+  color: #fff5db;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.auth-dice-btn {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 224, 132, 0.18);
+  border: 1px solid rgba(255, 224, 132, 0.45);
+  font-size: 20px;
+}
+
+.auth-confirm-btn {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1b8a5a, #106443);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #0a3f2a;
+}
+
+.auth-err {
+  margin: 0;
+  font-size: 12px;
+  color: #ff8787;
+  font-weight: 800;
+}
+
+.auth-back-btn {
+  background: transparent;
+  color: #d6c3b3;
+  font-size: 13px;
+  min-height: 38px;
+  text-decoration: underline;
+}
+
+.remove-ads-btn {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f59f00, #d9480f);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 8px 12px;
+  box-shadow: 0 3px 0 #8a2c09;
+}
+
+.remove-ads-btn.owned {
+  background: rgba(121, 229, 177, 0.16);
+  color: #79e5b1;
+  border: 1px solid rgba(121, 229, 177, 0.4);
+  box-shadow: none;
+}
+
+.lobby-switch-account-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffe084;
+  font-size: 12px;
+}
