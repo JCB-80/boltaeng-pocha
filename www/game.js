@@ -42,6 +42,37 @@
     }catch{}
   }
   document.addEventListener('pointerdown',()=>syncBgm(),{passive:true});
+  function vibrate(ms){
+    if(muted||document.hidden)return;
+    try{navigator.vibrate?.(ms);}catch{}
+  }
+  let fxAudioCtx=null;
+  function playShortTap(){
+    if(muted||document.hidden)return;
+    try{
+      if(!fxAudioCtx)fxAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(fxAudioCtx.state==='suspended')fxAudioCtx.resume().catch(()=>{});
+      const t0=fxAudioCtx.currentTime;
+      const osc=fxAudioCtx.createOscillator(), g=fxAudioCtx.createGain();
+      osc.type='sine';
+      osc.frequency.setValueAtTime(720,t0);
+      osc.frequency.exponentialRampToValueAtTime(420,t0+0.035);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.linearRampToValueAtTime(0.055,t0+0.005);
+      g.gain.exponentialRampToValueAtTime(0.001,t0+0.04);
+      osc.connect(g);g.connect(fxAudioCtx.destination);
+      osc.start(t0);osc.stop(t0+0.045);
+    }catch{}
+  }
+  function spawnServeEffect(text, kind='perfect'){
+    const app=$('app');
+    if(!app)return;
+    const el=document.createElement('div');
+    el.className='serve-fx-pop '+kind;
+    el.textContent=text;
+    app.append(el);
+    setTimeout(()=>el.remove(),900);
+  }
   function play(n) {
     if (muted || document.hidden) return;
     const a=sounds[n]; a.currentTime=0; a.volume=.42;
@@ -180,6 +211,7 @@
     const g=active(), d=recipe(g);
     if(id!==d.steps[s.step]){
       g.end-=2; s.stats.mistake++;
+      vibrate([26,20,26]);
       react(g,'😖');
       const reason=d.steps.includes(id)?say('순서 실수','Wrong step','順番違い'):say('재료 실수','Wrong item','材料違い');
       notice('bad',reason+say(' · 대기 −2초',' · wait −2s',' · 待ち −2秒'));
@@ -218,6 +250,8 @@
     }
     if(!hitTarget(position)){
       s.stats.miss++;
+      vibrate([25,20,25]);
+      spawnServeEffect('💨 MISS!','miss');
       react(g,'😣');
       const penalty=Math.min(5,s.stats.satisfaction);
       s.stats.satisfaction-=penalty;
@@ -229,8 +263,11 @@
       save();
       return;
     }
-    const d=dish(g), multiplier=1+Math.min(.5,s.streak*.1);
-    const quick=g.end-s.t>=d.patience/2;
+    const zoneW=levels[dish(g).level].width;
+    const center=s.target+zoneW/2;
+    const isPerfect=Math.abs(position-center)<=zoneW*0.26;
+    const d=dish(g), multiplier=(1+Math.min(.5,s.streak*.1))*(isPerfect?1.15:1);
+    const quick=g.end-s.t>=(g.maxPatience||d.patience)/2;
     const tip=quick?Math.round(d.price*.25):0;
     const earned=Math.round((d.price+tip)*multiplier);
     const extra=s.fire==='high'?charTip(g):0;
@@ -249,6 +286,8 @@
     s.streak++;
     s.stats.combo=Math.max(s.streak,s.stats.combo);
     s.queue=s.queue.filter(x=>x!==g);
+    vibrate(isPerfect?[22,18,36]:22);
+    spawnServeEffect(isPerfect?'✨ PERFECT! ✨':'🔥 GREAT!', isPerfect?'perfect':'great');
     play(2);
     const reward=quick?say(' 팁 포함',' incl. tip',' チップ込'):'';
     const paid=extra?'+'+earned+'G · '+say('불맛','Sear','香ばしさ')+' +'+extra+'G':
@@ -592,6 +631,10 @@
           const button=document.createElement('button');
           button.className='ingredient';button.type='button';
           fillItem(button,id);
+          button.onpointerdown=()=>{
+            vibrate(12);
+            playShortTap();
+          };
           button.onclick=()=>click(()=>{if(s.phase==='mix'&&s.options.includes(id))addItem(id)});
           tray.append(button);
         }

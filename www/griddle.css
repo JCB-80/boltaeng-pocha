@@ -421,6 +421,39 @@ header {
 }
 #heat-track { cursor: pointer; }
 
+.serve-fx-pop {
+  position: fixed;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%) scale(0.6);
+  z-index: 80;
+  pointer-events: none;
+  font-size: clamp(1.7rem, 7.5vw, 2.5rem);
+  font-weight: 1000;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 224, 132, 0.85);
+  animation: serveFxPop 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.serve-fx-pop.perfect {
+  color: #ffe066;
+  text-shadow: 0 3px 0 #7a3e00, 0 0 24px #ffd43b, 0 0 40px #ff922b;
+}
+.serve-fx-pop.great {
+  color: #79e5b1;
+  text-shadow: 0 3px 0 #0a3f2a, 0 0 20px #38d9a9;
+}
+.serve-fx-pop.miss {
+  color: #ff8787;
+  text-shadow: 0 3px 0 #5c0b0b, 0 0 14px rgba(255, 107, 107, 0.7);
+}
+@keyframes serveFxPop {
+  0%   { opacity: 0; transform: translate(-50%, -35%) scale(0.55); }
+  22%  { opacity: 1; transform: translate(-50%, -58%) scale(1.18); }
+  55%  { opacity: 1; transform: translate(-50%, -68%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -92%) scale(0.95); }
+}
+
 #recipe {
   flex: none;
   display: grid;
