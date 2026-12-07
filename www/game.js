@@ -97,9 +97,10 @@
     s.lastSeen[sprite]=s.next;
     const variant=sprite%count;
     s.lastTaste[d]=variant;
-    const basePatience = level === 0 ? 52 : level === 1 ? 44 : 38;
+    const isBeginner = s.stats.served < 5;
+    const basePatience = isBeginner ? 55 : (level === 0 ? 50 : level === 1 ? 44 : 38);
     const tier = ranking.board().me.tier || 0;
-    const dynamicPatience = Math.max(28, basePatience - tier * 2);
+    const dynamicPatience = isBeginner ? 55 : Math.max(28, basePatience - tier * 2);
     const g={n:s.next++,d,sprite,variant,end:s.t+dynamicPatience,held:false,maxPatience:dynamicPatience};
     s.queue.push(g);
     if(s.phase!=='welcome' && noteUntil<=s.t)
