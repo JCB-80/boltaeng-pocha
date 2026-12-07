@@ -242,12 +242,36 @@
   const modalGuide = document.getElementById('modal-guide');
   const modalAd = document.getElementById('modal-ad');
 
-  // 효과음 & 오프라인 백그라운드 BGM (Web Audio API)
+  // 효과음 & 백그라운드 BGM (실제 MP3 오디오 + Web Audio API 폴백)
   let audioCtx = null;
   function ensureAudioCtx() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
+  }
+
+  const SFX_POOL = {};
+  function playSfxFile(src, vol = 0.45) {
+    if (!state.soundOn) return false;
+    try {
+      let pool = SFX_POOL[src];
+      if (!pool) {
+        pool = Array.from({ length: 3 }, () => {
+          const a = new Audio(src);
+          a.preload = 'auto';
+          return a;
+        });
+        SFX_POOL[src] = pool;
+      }
+      const player = pool.find((a) => a.paused || a.ended) || pool[0];
+      player.volume = vol;
+      player.currentTime = 0;
+      const p = player.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function playTone(freq, duration = 0.08, type = 'sine', vol = 0.12, delaySec = 0) {
@@ -272,6 +296,7 @@
   // 타일 회전(뒤집기/숨기기) 효과음
   function playFlipSound(isHide = false) {
     if (!state.soundOn) return;
+    if (playSfxFile('assets/audio/sfx_flip.mp3', isHide ? 0.36 : 0.42)) return;
     try {
       const ctx = ensureAudioCtx();
       const now = ctx.currentTime;
@@ -297,6 +322,7 @@
   // 요리 판(타일) 터치 시 약한 효과음
   function playCookTapSound() {
     if (!state.soundOn) return;
+    if (playSfxFile('assets/audio/sfx_tap.mp3', 0.34)) return;
     try {
       const ctx = ensureAudioCtx();
       const now = ctx.currentTime;
@@ -315,9 +341,11 @@
     } catch (_) {}
   }
 
-  // 단계별 재료 맞추기 성공 효과음 (부드러운 마림바 상승 화음)
+  // 단계별 재료 맞추기 성공 효과음
   const STEP_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
   function playStepSuccessSound(stepIdx) {
+    if (!state.soundOn) return;
+    if (playSfxFile('assets/audio/sfx_success.mp3', 0.45)) return;
     const f = STEP_SCALE[stepIdx % STEP_SCALE.length];
     playTone(f, 0.13, 'triangle', 0.095, 0);
     playTone(f * 1.5, 0.1, 'sine', 0.048, 0.025);
@@ -325,52 +353,35 @@
 
   // 요리 완성 & 서빙 성공 팡파레 + 코인 짤랑 효과음
   function playClearSound() {
+    if (!state.soundOn) return;
+    if (playSfxFile('assets/audio/sfx_clear.mp3', 0.52)) return;
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       playTone(f, 0.17, 'triangle', 0.15, i * 0.065);
     });
-    // 밝은 캐시 레지스터 / 코인 짤랑 효과음
     playTone(1567.98, 0.16, 'sine', 0.12, 0.25);
     playTone(2093.0, 0.28, 'sine', 0.13, 0.31);
   }
 
-  // 경쾌한 포차 야시장 백그라운드 BGM 루프 (Web Audio API)
+  // 경쾌한 포차 야시장 백그라운드 BGM 루프 (MP3 오디오 우선 재생)
+  const bgmAudio = new Audio('assets/audio/bgm_pocha.mp3');
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.26;
   let bgmTimer = null;
-  let bgmStep = 0;
-  const BGM_MELODY = [
-    523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
-    523.25, 587.33, 659.25, 783.99, 659.25, 0,      587.33, 0,
-    440.0,  523.25, 659.25, 523.25, 698.46, 659.25, 587.33, 523.25,
-    587.33, 659.25, 783.99, 880.0,  783.99, 0,      659.25, 0,
-  ];
-  const BGM_BASS = [
-    130.81, 0, 196.0, 0, 130.81, 0, 196.0, 0,
-    174.61, 0, 220.0, 0, 196.0,  0, 146.83, 0,
-    110.0,  0, 164.81, 0, 174.61, 0, 220.0, 0,
-    146.83, 0, 196.0, 0, 196.0,  0, 130.81, 0,
-  ];
 
   function startBgm() {
-    if (!state.soundOn || bgmTimer || document.hidden) return;
+    if (!state.soundOn || document.hidden) return;
     try {
-      ensureAudioCtx();
-    } catch (_) {
-      return;
-    }
-    bgmTimer = setInterval(() => {
-      if (!state.soundOn || document.hidden) return;
-      try {
-        if (!audioCtx || audioCtx.state !== 'running') return;
-        const idx = bgmStep % BGM_MELODY.length;
-        const mFreq = BGM_MELODY[idx];
-        const bFreq = BGM_BASS[idx];
-        if (mFreq > 0) playTone(mFreq, 0.16, 'triangle', 0.045, 0);
-        if (bFreq > 0) playTone(bFreq, 0.2, 'sine', 0.055, 0);
-        bgmStep++;
-      } catch (_) {}
-    }, 235);
+      if (bgmAudio.paused) {
+        const p = bgmAudio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (_) {}
   }
 
   function stopBgm() {
+    try {
+      bgmAudio.pause();
+    } catch (_) {}
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
@@ -805,7 +816,7 @@
       pad.classList.add('flipped', 'wrong');
       elTrayFrame?.classList.add('smoke-stun');
       vibrate([30, 20, 30]);
-      playTone(150, 0.16, 'sawtooth', 0.075);
+      if (!playSfxFile('assets/audio/sfx_wrong.mp3', 0.44)) playTone(150, 0.16, 'sawtooth', 0.075);
       const cust = state.customers[state.activeCustomerIdx];
       if (cust) cust.patience = Math.max(1, cust.patience - 2);
       renderCustomers();
@@ -1794,7 +1805,8 @@
     if (!AdMob) return;
     try {
       await AdMob.initialize({
-        initializeForTesting: ADMOB_CONFIG.isTesting,
+        testingDevices: ['CA045536FC150F4D16D64120E4CAEF38'],
+        initializeForTesting: true,
       });
       AdMob.addListener?.('bannerAdSizeChanged', (info) => {
         if (elAdBannerSlot && info && typeof info.height === 'number' && info.height > 0) {
