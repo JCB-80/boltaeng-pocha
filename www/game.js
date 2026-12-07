@@ -84,14 +84,15 @@
   }
   function arrive() {
     const actors=shuffle(Array.from({length:castSize},(_,i)=>i)).filter(i=>!s.queue.some(g=>g.sprite===i));
-    // Increase difficulty on NEW orders, never on an order already in play.
-    const level=s.t<40?0:s.t<95?1:2;
+    // Increase difficulty on NEW orders only after enough dishes served AND elapsed time.
+    const level=(s.stats.served<5||s.t<45)?0:(s.stats.served<10||s.t<105)?1:2;
     const pool=shuffle(dishes.map((_,i)=>i)).filter(i=>dishes[i].level===level&&!s.queue.some(g=>g.d===i));
+    const safePool=pool.length?pool:dishes.map((_,i)=>i).filter(i=>dishes[i].level===level);
     const leastSeen=Math.min(...actors.map(a=>s.lastSeen[a]));
     const candidates=actors.filter(a=>s.lastSeen[a]===leastSeen);
     const newTaste=(a,id)=>a%dishes[id].variants.length!==s.lastTaste[id];
     const d=s.next===1||s.next===3?0:s.next===2?1:
-      (pool.find(id=>candidates.some(a=>newTaste(a,id)))??pool[0]);
+      (safePool.find(id=>candidates.some(a=>newTaste(a,id)))??safePool[0]);
     const count=dishes[d].variants.length;
     const sprite=candidates.find(i=>newTaste(i,d))??actors.find(i=>newTaste(i,d))??candidates[0];
     s.lastSeen[sprite]=s.next;
