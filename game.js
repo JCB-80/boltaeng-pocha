@@ -1809,16 +1809,21 @@
         initializeForTesting: true,
       });
       AdMob.addListener?.('bannerAdSizeChanged', (info) => {
+        console.log('[AdMob] bannerAdSizeChanged:', JSON.stringify(info));
         if (elAdBannerSlot && info && typeof info.height === 'number' && info.height > 0) {
           elAdBannerSlot.style.height = `calc(${info.height}px + env(safe-area-inset-bottom, 0px))`;
         }
       });
       AdMob.addListener?.('bannerAdLoaded', () => {
+        console.log('[AdMob] bannerAdLoaded');
         elAdBannerSlot?.classList.add('native-active');
+      });
+      AdMob.addListener?.('bannerAdFailedToLoad', (err) => {
+        console.warn('[AdMob] bannerAdFailedToLoad:', JSON.stringify(err));
       });
       await AdMob.showBanner({
         adId: ADMOB_CONFIG.bannerAdId,
-        adSize: 'ADAPTIVE_BANNER',
+        adSize: 'BANNER',
         position: 'BOTTOM_CENTER',
         margin: 0,
         isTesting: ADMOB_CONFIG.isTesting,
