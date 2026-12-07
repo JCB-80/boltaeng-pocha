@@ -97,7 +97,10 @@
     s.lastSeen[sprite]=s.next;
     const variant=sprite%count;
     s.lastTaste[d]=variant;
-    const g={n:s.next++,d,sprite,variant,end:s.t+dishes[d].patience,held:false};
+    const basePatience = level === 0 ? 52 : level === 1 ? 44 : 38;
+    const tier = ranking.board().me.tier || 0;
+    const dynamicPatience = Math.max(28, basePatience - tier * 2);
+    const g={n:s.next++,d,sprite,variant,end:s.t+dynamicPatience,held:false,maxPatience:dynamicPatience};
     s.queue.push(g);
     if(s.phase!=='welcome' && noteUntil<=s.t)
       notice('info',tag(g.n)+say(' 입장', ' joined', ' 来店'),1.2);
@@ -235,11 +238,8 @@
     }
     else if(s.phase==='mix')peek();
     else if(s.phase==='peek')enter('mix');
-    else if(s.phase==='heat'&&!active().held&&s.fire!=='high'){
-      const g=active();
-      g.held=true;
-      notice('info',tag(g.n)+say(' 접시 보류',' dish held',' 取り置き'));
-      pick();
+    else if(s.phase==='heat'&&active()){
+      serve(active(), displayedPosition);
     }
   }
   function expireGuests(){
@@ -384,7 +384,7 @@
     const priority=urgent();
     for(const node of $('queue').children){
       const g=guest(Number(node.dataset.num));
-      const remaining=Math.max(0,(g.end-s.t)/dish(g).patience);
+      const remaining=Math.max(0,(g.end-s.t)/(g.maxPatience||dish(g).patience));
       const burned=g.reaction==='😤'&&g.reactUntil>s.t;
       const disappointed=g.reaction==='😣'&&g.reactUntil>s.t;
       node.toggleAttribute('data-burned',burned);
@@ -492,7 +492,7 @@
     visible('taste',phase==='peek');
     const chooseFire=phase==='peek'&&adjustable;
     visible('fire-controls',chooseFire);
-    visible('pan-button',!chooseFire&&!['welcome','pick'].includes(phase)&&!(phase==='heat'&&(g.held||s.fire==='high')));
+    visible('pan-button',!chooseFire&&!['welcome','pick'].includes(phase));
     visible('tray',phase==='mix');
     visible('heat-track',phase==='heat');
     visible('food',phase==='heat'||phase==='pick'||phase==='welcome');
@@ -550,8 +550,8 @@
       showPlate(g.d);
       $('heat-track').style.setProperty('--start',s.target+'%');
       $('heat-track').style.setProperty('--zone',levels[d.level].width+'%');
-      prompt=say('‘지금!’ 뜨면 주문한 손님 터치','On “Now!”, tap the right guest','「今！」で注文したお客さんをタップ');
-      action=say('접시 보류','Hold dish','取り置き');
+      prompt=say('‘지금!’ 뜨면 손님·녹색구간·내어주기 터치!','On “Now!”, tap guest, green zone, or Serve!','「今！」でタップして提供！');
+      action=say('🍽️ 내어주기!','🍽️ Serve!','🍽️ 提供！');
     }
     put($('pan-title'),title);put($('prompt'),prompt);put($('pan-button'),action);
     drawLine();
@@ -594,7 +594,23 @@
   }
   $('normal-fire').onclick=()=>click(()=>setFire('normal'));
   $('high-fire').onclick=()=>click(()=>setFire('high'));
+  $('pan-button').onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||s.phase!=='heat'||!active())return;
+    timedPointer=e.pointerId;
+    const pos=displayedPosition;
+    click(()=>{if(s.phase==='heat'&&active())serve(active(),pos)});
+  };
   $('pan-button').onclick=()=>click(panTap);
+  $('heat-track').onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||s.phase!=='heat'||!active())return;
+    timedPointer=e.pointerId;
+    const pos=displayedPosition;
+    click(()=>{if(s.phase==='heat'&&active())serve(active(),pos)});
+  };
+  $('heat-track').onclick=()=>{
+    const pos=displayedPosition;
+    click(()=>{if(s.phase==='heat'&&active())serve(active(),pos)});
+  };
   $('retry').onclick=fresh;
   $('pause').onclick=()=>{tick();if(s.phase!=='end')$('settings').showModal()};
   $('resume').onclick=()=>{$('settings').close();previous=performance.now()};
