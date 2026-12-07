@@ -22,6 +22,7 @@
     {name:['어려움','Hard','上級'], width:16, sweep:1}
   ];
   const duration=180;
+  let guestLimit=Math.min(6,Math.max(2,Number(read('guestLimit'))||4));
   let muted=read('muted')==='1';
   const sounds=['pocha-01-ingredient-soft-select','pocha-02-three-tile-chain','pocha-03-serve-warm-plate']
     .map(name=>new Audio('assets/audio/'+name+'.ogg'));
@@ -191,7 +192,7 @@
   function pick(){
     s.active=null;
     s.fire='normal';
-    while(s.queue.length<2) arrive();
+    while(s.queue.length<Math.min(2,guestLimit)) arrive();
     enter('pick');
   }
   function startDish(g){
@@ -338,7 +339,7 @@
     s.streak=0;
     s.stats.leave+=lost.length;
     notice('bad',lost.map(g=>tag(g.n)).join('·')+say(' 대기 초과 · 이탈',' left · timed out',' 時間切れ · 退店'),2,'😤');
-    while(s.queue.length<2)arrive();
+    while(s.queue.length<Math.min(2,guestLimit))arrive();
     if(hadActive)pick();else {paint();save();}
   }
   function end(){
@@ -367,8 +368,8 @@
     if(s.t>=duration-1e-7){s.t=duration; end();return;}
     expireGuests();
     if(s.t>=s.arrival){
-      s.arrival=s.t+(rush()?(s.queue.length>=4?1.5:s.queue.length===3?3:5):8);
-      if(s.queue.length<4){
+      s.arrival=s.t+(rush()?(s.queue.length>=guestLimit?1.5:s.queue.length>=3?3:5):8);
+      if(s.queue.length<guestLimit){
         arrive();
         if(s.phase==='pick')paint();else drawLine();
         save();
@@ -675,6 +676,7 @@
     document.title=say('볼탱이 밤 포차 · 철판','Boltaeng Night Stall','ボルテンの夜屋台');
     for(const node of document.querySelectorAll('[data-i18n]'))put(node,translate(node.dataset.i18n));
     $('language').value=langs[lang];
+    if($('guest-limit'))$('guest-limit').value=String(guestLimit);
     put($('sound'),muted?say('소리 꺼짐','Sound off','サウンド オフ'):say('소리 켜짐','Sound on','サウンド オン'));
     put($('result-title'),say('오늘 밤 영수증','Tonight’s receipt','今夜のレシート'));
     put($('help-text'),say(
@@ -715,6 +717,14 @@
     lang=langs.indexOf($('language').value);
     write('lang',langs[lang]);noteUntil=0;textUI();paint();
   };
+  if($('guest-limit')){
+    $('guest-limit').onchange=()=>{
+      guestLimit=Math.min(6,Math.max(2,Number($('guest-limit').value)||4));
+      write('guestLimit',String(guestLimit));
+      while(s.queue.length<Math.min(2,guestLimit))arrive();
+      paint();
+    };
+  }
   $('sound').onclick=()=>{muted=!muted;write('muted',muted?'1':'0');textUI();syncBgm();};
   document.addEventListener('visibilitychange',()=>{
     previous=performance.now();
@@ -727,7 +737,7 @@
     try{
       const saved=JSON.parse(read('run'));
       if(!saved?.id||!['pick','peek','mix','heat'].includes(saved.phase)||!(saved.t>=0&&saved.t<duration)
-        ||!saved.queue.length||saved.queue.length>4
+        ||!saved.queue.length||saved.queue.length>6
         ||saved.lastSeen?.length!==castSize||!saved.lastTaste
         ||!saved.queue.every(c=>Number.isInteger(c.n)&&Number.isInteger(c.sprite)&&c.sprite>=0&&c.sprite<castSize&&dishes[c.d]?.variants[c.variant])
         ||new Set(saved.queue.map(g=>g.sprite)).size!==saved.queue.length)return false;
