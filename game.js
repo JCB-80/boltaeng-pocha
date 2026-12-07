@@ -39,51 +39,51 @@
   // 12종 고품질 2D 일러스트 포차 요리 메뉴 (난이도가 높을수록 대박 골드!)
   const DISHES = [
     {
-      img: 'assets/dishes/dish_2.png', icon: '🍡', name: '떡꼬치', tier: 1, goldReward: 70, patience: 35, stars: '★☆☆', speedMs: 520,
+      id: 'skewer', img: 'assets/dishes/dish_2.png', icon: '🍡', name: '떡꼬치', tier: 1, goldReward: 70, patience: 35, stars: '★☆☆', speedMs: 520,
       recipe: [ING_BASE[1], STEP.grillFire, ING_BASE[7]],
     },
     {
-      img: 'assets/dishes/dish_1.png', icon: '🍢', name: '어묵탕', tier: 1, goldReward: 75, patience: 35, stars: '★☆☆', speedMs: 500,
+      id: 'oden', img: 'assets/dishes/dish_1.png', icon: '🍢', name: '어묵탕', tier: 1, goldReward: 75, patience: 35, stars: '★☆☆', speedMs: 500,
       recipe: [ING_BASE[15], ING_BASE[2], ING_BASE[0]],
     },
     {
-      img: 'assets/dishes/dish_2.png', icon: '🥟', name: '바삭 군만두', tier: 1, goldReward: 80, patience: 34, stars: '★☆☆', speedMs: 490,
+      id: 'mandu', img: 'assets/dishes/dish_2.png', icon: '🥟', name: '바삭 군만두', tier: 1, goldReward: 80, patience: 34, stars: '★☆☆', speedMs: 490,
       recipe: [ING_BASE[5], STEP.deepFry, STEP.wait3m],
     },
     {
-      img: 'assets/dishes/dish_0.png', icon: '🌶️', name: '매콤 떡볶이', tier: 2, goldReward: 135, patience: 37, stars: '★★☆', speedMs: 460,
+      id: 'tteokbokki', img: 'assets/dishes/dish_0.png', icon: '🌶️', name: '매콤 떡볶이', tier: 2, goldReward: 135, patience: 37, stars: '★★☆', speedMs: 460,
       recipe: [STEP.boilWater, ING_BASE[7], ING_BASE[1], STEP.simmer5m],
     },
     {
-      img: 'assets/dishes/dish_3.png', icon: '🍙', name: '치즈 김밥', tier: 2, goldReward: 140, patience: 37, stars: '★★☆', speedMs: 450,
+      id: 'cheesegimbap', img: 'assets/dishes/dish_3.png', icon: '🍙', name: '치즈 김밥', tier: 2, goldReward: 140, patience: 37, stars: '★★☆', speedMs: 450,
       recipe: [ING_BASE[12], ING_BASE[4], ING_BASE[3], STEP.rollUp],
     },
     {
-      img: 'assets/dishes/dish_2.png', icon: '🍤', name: '모둠 튀김', tier: 2, goldReward: 155, patience: 36, stars: '★★☆', speedMs: 440,
+      id: 'friedmix', img: 'assets/dishes/dish_2.png', icon: '🍤', name: '모둠 튀김', tier: 2, goldReward: 155, patience: 36, stars: '★★☆', speedMs: 440,
       recipe: [ING_BASE[10], ING_BASE[12], ING_BASE[5], STEP.deepFry],
     },
     {
-      img: 'assets/dishes/dish_4.png', icon: '🍜', name: '해물 라면', tier: 3, goldReward: 240, patience: 40, stars: '★★★', speedMs: 410,
+      id: 'seafoodramen', img: 'assets/dishes/dish_4.png', icon: '🍜', name: '해물 라면', tier: 3, goldReward: 240, patience: 40, stars: '★★★', speedMs: 410,
       recipe: [STEP.boilWater, ING_BASE[6], ING_BASE[10], STEP.wait4m, ING_BASE[3]],
     },
     {
-      img: 'assets/dishes/dish_0.png', icon: '🧀', name: '치즈 떡볶이', tier: 3, goldReward: 260, patience: 40, stars: '★★★', speedMs: 400,
+      id: 'cheesetteok', img: 'assets/dishes/dish_0.png', icon: '🧀', name: '치즈 떡볶이', tier: 3, goldReward: 260, patience: 40, stars: '★★★', speedMs: 400,
       recipe: [STEP.boilWater, ING_BASE[7], ING_BASE[1], ING_BASE[4], STEP.simmer5m],
     },
     {
-      img: 'assets/dishes/dish_5.png', icon: '🔥', name: '매운 순대볶음', tier: 3, goldReward: 280, patience: 41, stars: '★★★', speedMs: 390,
+      id: 'sundaebokkeum', img: 'assets/dishes/dish_5.png', icon: '🔥', name: '매운 순대볶음', tier: 3, goldReward: 280, patience: 41, stars: '★★★', speedMs: 390,
       recipe: [ING_BASE[14], ING_BASE[8], ING_BASE[7], ING_BASE[0], STEP.stirFry],
     },
     {
-      img: 'assets/dishes/dish_5.png', icon: '🥘', name: '부대 전골', tier: 4, goldReward: 440, patience: 44, stars: '★★★★', speedMs: 360,
+      id: 'budae', img: 'assets/dishes/dish_5.png', icon: '🥘', name: '부대 전골', tier: 4, goldReward: 440, patience: 44, stars: '★★★★', speedMs: 360,
       recipe: [ING_BASE[15], ING_BASE[8], ING_BASE[9], ING_BASE[6], ING_BASE[4], STEP.boil5m],
     },
     {
-      img: 'assets/dishes/dish_5.png', icon: '👑', name: '왕실 모둠전골', tier: 5, goldReward: 750, patience: 48, stars: '★★★★★', speedMs: 330,
+      id: 'royalpot', img: 'assets/dishes/dish_5.png', icon: '👑', name: '왕실 모둠전골', tier: 5, goldReward: 750, patience: 48, stars: '★★★★★', speedMs: 330,
       recipe: [ING_BASE[15], ING_BASE[5], ING_BASE[14], ING_BASE[11], ING_BASE[13], ING_BASE[0], STEP.stew7m],
     },
     {
-      img: 'assets/dishes/dish_5.png', icon: '💎', name: '전설의 포차코스', tier: 5, goldReward: 1100, patience: 50, stars: '★★★★★', speedMs: 300,
+      id: 'legendcourse', img: 'assets/dishes/dish_5.png', icon: '💎', name: '전설의 포차코스', tier: 5, goldReward: 1100, patience: 50, stars: '★★★★★', speedMs: 300,
       recipe: [STEP.boilWater, ING_BASE[7], ING_BASE[1], ING_BASE[10], ING_BASE[14], ING_BASE[6], ING_BASE[4], STEP.stew7m],
     },
   ];
@@ -204,7 +204,10 @@
     locked: true,
     currentRotDeg: 0,
     replayUsedThisOrder: false,
+    orderRunId: 0,
   };
+
+  let stunTimer = null;
 
   // DOM
   const screenLogin = document.getElementById('screen-login');
@@ -492,6 +495,10 @@
   }
 
   function enterPickPhase() {
+    clearTimeout(stunTimer);
+    stunTimer = null;
+    elTrayFrame?.classList.remove('smoke-stun');
+    state.orderRunId += 1;
     state.phase = 'pick';
     state.activeCustomerIdx = -1;
     state.locked = true;
@@ -565,8 +572,12 @@
         </div>
         <div class="customer-char-svg" style="transform: scaleX(${cheekSwell})">${createBoltaengCharImg(cust.sprite, mood)}</div>`;
       slot.addEventListener('click', () => {
-        if (state.phase === 'showing') return;
-        if (state.phase !== 'pick' && idx === state.activeCustomerIdx) return;
+        if (state.phase !== 'pick') {
+          if (state.phase === 'input' && idx !== state.activeCustomerIdx) {
+            showToast('🍳 먼저 현재 손님 요리를 완성해 내보내세요!');
+          }
+          return;
+        }
         state.activeCustomerIdx = idx;
         renderCustomers();
         startOrderForActiveCustomer();
@@ -662,6 +673,7 @@
     const cust = state.customers[state.activeCustomerIdx];
     if (!cust) return;
 
+    const myRunId = ++state.orderRunId;
     state.phase = 'showing';
     state.timerPaused = true;
     state.locked = true;
@@ -693,8 +705,10 @@
     // 1단계: 실제 레시피 순서대로 세로 중심축(Y축)으로 뒤집어 보여주기
     elCookStatus.textContent = `[${cust.dish.name}] 레시피 순서를 기억하세요!`;
     await sleep(280);
+    if (myRunId !== state.orderRunId) return;
 
     for (let s = 0; s < state.sequence.length; s++) {
+      if (myRunId !== state.orderRunId) return;
       const idx = state.sequence[s];
       const stepItem = cust.dish.recipe[s];
       pads[idx].classList.add('flipped', 'lit');
@@ -704,9 +718,11 @@
       playTone(440 + s * 70, 0.11, 'triangle', 0.11, 0.02);
       await sleep(cust.dish.speedMs);
     }
+    if (myRunId !== state.orderRunId) return;
 
     const holdMs = 520 + (hasDecor('cauldron') ? 400 : 0);
     await sleep(holdMs);
+    if (myRunId !== state.orderRunId) return;
 
     // 2단계: 각 칸(판 하나)이 세로 중심축(Y축)으로 돌아서 숨기기!
     elCookStatus.textContent = '재료가 뒤집어져 숨었어요!';
@@ -714,6 +730,7 @@
     playFlipSound(true);
     pads.forEach((p) => p.classList.remove('flipped', 'lit'));
     await sleep(460);
+    if (myRunId !== state.orderRunId) return;
 
     // 진상 손님 기믹: 빈 칸 2곳에 먹물 뿌리기!
     if (cust.role === 'villain') {
@@ -732,8 +749,9 @@
   }
 
   function handlePadClick(idx) {
-    if (state.locked) return;
+    if (state.phase !== 'input' || state.locked) return;
     const pad = pads[idx];
+    if (!pad || pad.classList.contains('ok')) return;
 
     if (idx === state.sequence[state.userStep]) {
       const info = padStepMap[idx];
@@ -769,15 +787,32 @@
       elCookStatus.textContent = '💨 앗, 프라이팬 연기! (인내심 -2초)';
 
       const stunMs = hasDecor('stainless') ? 500 : 950;
-      setTimeout(() => {
+      clearTimeout(stunTimer);
+      stunTimer = setTimeout(() => {
         pad.classList.remove('wrong');
         elTrayFrame?.classList.remove('smoke-stun');
         if (!pad.classList.contains('ok')) {
           pad.classList.remove('flipped');
         }
-        state.locked = false;
+        if (state.phase === 'input') {
+          state.locked = false;
+        }
       }, stunMs);
     }
+  }
+
+  function completeStageClear() {
+    state.timerPaused = true;
+    if (state.stage > state.bestStage) {
+      state.bestStage = state.stage;
+      localStorage.setItem('boltaeng_best_stage', String(state.bestStage));
+    }
+    const timeBonus = state.stageTimeLeft * 3;
+    addCoins(timeBonus);
+    saveActiveRun(true);
+    document.getElementById('clear-title').textContent = `STAGE ${state.stage} 영업 대성공!`;
+    document.getElementById('clear-sub').textContent = `남은 시간 보너스 +${timeBonus}G 획득!`;
+    modalStageClear.classList.remove('hidden');
   }
 
   // 마지막 재료 완료 시 자동 서빙
@@ -839,17 +874,7 @@
     }
 
     if (state.customers.length === 0) {
-      state.timerPaused = true;
-      if (state.stage > state.bestStage) {
-        state.bestStage = state.stage;
-        localStorage.setItem('boltaeng_best_stage', String(state.bestStage));
-      }
-      const timeBonus = state.stageTimeLeft * 3;
-      addCoins(timeBonus);
-      saveActiveRun(true);
-      document.getElementById('clear-title').textContent = `STAGE ${state.stage} 영업 대성공!`;
-      document.getElementById('clear-sub').textContent = `남은 시간 보너스 +${timeBonus}G 획득!`;
-      modalStageClear.classList.remove('hidden');
+      completeStageClear();
       return;
     }
 
@@ -927,9 +952,16 @@
       }
 
       if (state.customers.length === 0) {
-        state.timerPaused = true;
-        modalStageClear.classList.remove('hidden');
-        return;
+        if (state.stageRemainingToSpawn > 0) {
+          state.stageRemainingToSpawn--;
+          state.customers.push(spawnCustomer(state.stage));
+          showToast('🔔 새 손님이 입장했어요!');
+          activeTimedOut = true;
+        } else {
+          renderHUD();
+          completeStageClear();
+          return;
+        }
       }
 
       if (activeTimedOut) {
@@ -1043,7 +1075,7 @@
 
   // 미니 아이템 버튼들
   document.getElementById('btn-replay-seq').addEventListener('click', () => {
-    if (state.locked && !state.readyToServe) return;
+    if (state.phase !== 'input' || state.locked || state.activeCustomerIdx < 0) return;
     if (!state.replayUsedThisOrder) {
       state.replayUsedThisOrder = true;
       elReplayCost.textContent = '50🪙';
@@ -1056,7 +1088,8 @@
   });
 
   document.getElementById('btn-hint-one').addEventListener('click', () => {
-    if (state.locked || state.readyToServe) return;
+    if (state.phase !== 'input' || state.locked || state.activeCustomerIdx < 0) return;
+    if (state.userStep >= state.sequence.length) return;
     if (state.hintCount <= 0) { showToast('힌트가 없어요! 상점에서 구매하세요.'); return; }
     state.hintCount--;
     renderHUD();
@@ -1213,6 +1246,8 @@
   document.getElementById('btn-open-shop').addEventListener('click', () => {
     renderHUD();
     renderDecorShop();
+    if (state.noAds) document.getElementById('price-noads').textContent = '보유중 ✓';
+    if (state.starterBought) document.getElementById('price-starter').textContent = '구매완료 ✓';
     modalShop.classList.remove('hidden');
   });
   document.getElementById('btn-close-shop').addEventListener('click', () => modalShop.classList.add('hidden'));
@@ -1621,6 +1656,7 @@
           uid: c.uid,
           sprite: c.sprite,
           dishId: c.dish.id,
+          dishName: c.dish.name,
           role: c.role,
           patience: c.patience,
           maxPatience: c.maxPatience,
@@ -1667,7 +1703,7 @@
         const chefSlow = state.chefId === 'duck' ? 75 : 0;
         const stageSpeedCut = Math.min(130, Math.max(0, state.stage - 1) * 9);
         state.customers = saved.customers.map((c) => {
-          const baseDish = DISHES.find((d) => d.id === c.dishId) || DISHES[0];
+          const baseDish = DISHES.find((d) => d.id === c.dishId || d.name === c.dishName) || DISHES[0];
           const speedMs = Math.max(350, baseDish.speedMs - stageSpeedCut + chefSlow);
           return {
             uid: c.uid || (Date.now() + Math.random()),
@@ -1714,10 +1750,12 @@
     setInterval(pollLiveUpdate, 2500);
   }
 
-  // Google AdMob 하단 배너 연동 (테스트 ID 기본 적용 — 정식 출시 시 본인 AdMob 단위 ID로 교체)
+  // Google AdMob 하단 배너 연동 (볼탱이 포차 요리왕 정식 광고 단위 ID)
   const ADMOB_CONFIG = {
-    isTesting: true,
-    bannerAdId: 'ca-app-pub-3940256099942544/6300978111',
+    isTesting: false,
+    bannerAdId: 'ca-app-pub-2602397306322261/8354859394',
+    interstitialAdId: 'ca-app-pub-2602397306322261/5090401809',
+    rewardedAdId: 'ca-app-pub-2602397306322261/7249661285',
   };
   const elAdBannerSlot = document.getElementById('ad-banner-slot');
 
@@ -1731,6 +1769,14 @@
     try {
       await AdMob.initialize({
         initializeForTesting: ADMOB_CONFIG.isTesting,
+      });
+      AdMob.addListener?.('bannerAdSizeChanged', (info) => {
+        if (elAdBannerSlot && info && typeof info.height === 'number' && info.height > 0) {
+          elAdBannerSlot.style.height = `calc(${info.height}px + env(safe-area-inset-bottom, 0px))`;
+        }
+      });
+      AdMob.addListener?.('bannerAdLoaded', () => {
+        elAdBannerSlot?.classList.add('native-active');
       });
       await AdMob.showBanner({
         adId: ADMOB_CONFIG.bannerAdId,
