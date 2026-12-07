@@ -294,12 +294,33 @@
     } catch (_) {}
   }
 
-  // 단계별 재료 맞추기 성공 효과음 (마림바 상승 화음)
+  // 요리 판(타일) 터치 시 약한 효과음
+  function playCookTapSound() {
+    if (!state.soundOn) return;
+    try {
+      const ctx = ensureAudioCtx();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(640, now);
+      osc.frequency.exponentialRampToValueAtTime(380, now + 0.04);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.045, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    } catch (_) {}
+  }
+
+  // 단계별 재료 맞추기 성공 효과음 (부드러운 마림바 상승 화음)
   const STEP_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
   function playStepSuccessSound(stepIdx) {
     const f = STEP_SCALE[stepIdx % STEP_SCALE.length];
-    playTone(f, 0.14, 'triangle', 0.16, 0);
-    playTone(f * 1.5, 0.11, 'sine', 0.08, 0.025);
+    playTone(f, 0.13, 'triangle', 0.095, 0);
+    playTone(f * 1.5, 0.1, 'sine', 0.048, 0.025);
   }
 
   // 요리 완성 & 서빙 성공 팡파레 + 코인 짤랑 효과음
@@ -342,8 +363,8 @@
         const idx = bgmStep % BGM_MELODY.length;
         const mFreq = BGM_MELODY[idx];
         const bFreq = BGM_BASS[idx];
-        if (mFreq > 0) playTone(mFreq, 0.16, 'triangle', 0.038, 0);
-        if (bFreq > 0) playTone(bFreq, 0.2, 'sine', 0.048, 0);
+        if (mFreq > 0) playTone(mFreq, 0.16, 'triangle', 0.045, 0);
+        if (bFreq > 0) playTone(bFreq, 0.2, 'sine', 0.055, 0);
         bgmStep++;
       } catch (_) {}
     }, 235);
@@ -607,7 +628,12 @@
             <div class="pad-face back"></div>
           </div>
         </div>`;
-      pad.addEventListener('pointerdown', () => vibrate(8), { passive: true });
+      pad.addEventListener('pointerdown', () => {
+        vibrate(8);
+        if (state.phase === 'input' && !state.locked && !pad.classList.contains('ok')) {
+          playCookTapSound();
+        }
+      }, { passive: true });
       pad.addEventListener('click', () => handlePadClick(i));
       elCookGrid25.appendChild(pad);
       pads.push(pad);
@@ -779,7 +805,7 @@
       pad.classList.add('flipped', 'wrong');
       elTrayFrame?.classList.add('smoke-stun');
       vibrate([30, 20, 30]);
-      playTone(150, 0.18, 'sawtooth', 0.12);
+      playTone(150, 0.16, 'sawtooth', 0.075);
       const cust = state.customers[state.activeCustomerIdx];
       if (cust) cust.patience = Math.max(1, cust.patience - 2);
       renderCustomers();
