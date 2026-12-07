@@ -84,9 +84,18 @@
   }
   function arrive() {
     const actors=shuffle(Array.from({length:castSize},(_,i)=>i)).filter(i=>!s.queue.some(g=>g.sprite===i));
-    // Increase difficulty on NEW orders only after enough dishes served AND elapsed time.
-    const level=(s.stats.served<5||s.t<45)?0:(s.stats.served<10||s.t<105)?1:2;
-    const pool=shuffle(dishes.map((_,i)=>i)).filter(i=>dishes[i].level===level&&!s.queue.some(g=>g.d===i));
+    // Progress slowly: 2 steps (first 4 served) -> 3 steps (4~7) -> 4 steps (8~12) -> 5~6 steps (13+)
+    const level=(s.stats.served<8||s.t<55)?0:(s.stats.served<13||s.t<115)?1:2;
+    const minSteps=s.stats.served<4?2:3;
+    const maxSteps=s.stats.served<4?2:3;
+    let pool=shuffle(dishes.map((_,i)=>i)).filter(i=>{
+      if(dishes[i].level!==level||s.queue.some(g=>g.d===i))return false;
+      if(level===0){
+        const st=dishes[i].variants[0].steps.length;
+        return st>=minSteps&&st<=maxSteps;
+      }
+      return true;
+    });
     const safePool=pool.length?pool:dishes.map((_,i)=>i).filter(i=>dishes[i].level===level);
     const leastSeen=Math.min(...actors.map(a=>s.lastSeen[a]));
     const candidates=actors.filter(a=>s.lastSeen[a]===leastSeen);
