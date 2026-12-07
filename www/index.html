@@ -19,27 +19,46 @@
       <div class="title-badge">🍢 볼탱이 포차 요리왕!</div>
       <div id="login-hero-svgs" class="login-hero-svgs"></div>
       <h1 class="game-title">볼탱이 포차 요리왕!</h1>
-      <p class="game-subtitle">실제 분식 레시피를 기억하고 회전판을 뒤집어 서빙하세요!</p>
+      <p class="game-subtitle">기기에 사용 중인 계정으로 아이디·비번 없이 1초 로그인!</p>
 
-      <div class="nickname-wrap">
-        <label for="input-nickname">셰프 닉네임</label>
-        <input id="input-nickname" type="text" maxlength="10" placeholder="볼탱이셰프" value="볼탱이셰프" />
+      <div id="auth-device-hint" class="auth-device-hint">📱 기기 계정 확인 중...</div>
+
+      <div class="login-buttons">
+        <button class="login-btn google" data-provider="google" type="button">🔵 Google로 1초 로그인</button>
+        <button class="login-btn kakao" data-provider="kakao" type="button">💬 카카오로 1초 로그인</button>
+        <button class="login-btn apple" data-provider="apple" type="button">🍎 Apple로 1초 로그인</button>
+        <button class="login-btn guest" data-provider="guest" type="button">🎮 게스트로 바로 시작</button>
       </div>
+      <p class="login-note">* 로그인 후 닉네임을 만들면 반·학교·전국 랭킹에 기록됩니다.</p>
+    </div>
+  </section>
+
+  <!-- 1-2. 닉네임 만들기 & 랭킹 등록 화면 -->
+  <section id="screen-nickname" class="full-screen hidden">
+    <div class="auth-card">
+      <div class="title-badge">🏷️ 랭킹 닉네임 설정</div>
+      <h2>포차에서 사용할<br />닉네임을 만들어주세요!</h2>
+      <div id="nickname-account-badge" class="auth-account-pill">🔵 Google 계정 연결됨</div>
 
       <div class="nickname-wrap">
-        <label for="input-school">소속 학교 &amp; 반 (우리 반·학교 1등 도전!)</label>
-        <div class="school-class-row">
-          <input id="input-school" type="text" maxlength="14" placeholder="볼탱이고등학교" value="볼탱이고등학교" />
-          <input id="input-class" type="text" maxlength="10" placeholder="2학년 3반" value="1학년 1반" />
+        <label for="input-nickname">셰프 닉네임 (2~10자 · 랭킹에 표시됨)</label>
+        <div class="nick-input-row">
+          <input id="input-nickname" type="text" maxlength="10" placeholder="나만의 닉네임 입력" value="" />
+          <button id="btn-random-nick" class="btn-dice-nick" type="button" title="랜덤 닉네임 추천">🎲</button>
         </div>
       </div>
 
-      <div class="login-buttons">
-        <button class="login-btn kakao" data-provider="카카오" type="button">💬 카카오로 시작하기</button>
-        <button class="login-btn google" data-provider="Google" type="button">🔵 Google로 시작하기</button>
-        <button class="login-btn guest" data-provider="게스트" type="button">🎮 게스트로 바로 시작</button>
+      <div class="nickname-wrap">
+        <label for="input-school">소속 학교 &amp; 반 (우리 반·학교 랭킹 계산용)</label>
+        <div class="school-class-row">
+          <input id="input-school" type="text" maxlength="14" placeholder="볼탱이고등학교" value="볼탱이고등학교" />
+          <input id="input-class" type="text" maxlength="10" placeholder="1학년 1반" value="1학년 1반" />
+        </div>
       </div>
-      <p class="login-note">* 서버 없이 기기에 자동 저장됩니다.</p>
+
+      <button id="btn-confirm-nickname" class="btn-primary" type="button">
+        ✅ 이 닉네임으로 랭킹 등록 &amp; 시작!
+      </button>
     </div>
   </section>
 

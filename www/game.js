@@ -166,6 +166,9 @@
 
   const state = {
     playerId: getOrCreatePlayerId(),
+    authProvider: localStorage.getItem('boltaeng_auth_provider') || '',
+    authMasked: localStorage.getItem('boltaeng_auth_masked') || '',
+    hasCustomNick: localStorage.getItem('boltaeng_has_nick') === '1',
     nickname: localStorage.getItem('boltaeng_nick') || '볼탱이셰프',
     school: localStorage.getItem('boltaeng_school') || '볼탱이고등학교',
     className: localStorage.getItem('boltaeng_class') || '1학년 1반',
@@ -211,6 +214,7 @@
 
   // DOM
   const screenLogin = document.getElementById('screen-login');
+  const screenNickname = document.getElementById('screen-nickname');
   const screenSelect = document.getElementById('screen-charselect');
   const screenGame = document.getElementById('screen-game');
 
@@ -1333,6 +1337,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           playerId: state.playerId,
+          authProvider: state.authProvider || 'guest',
           nickname: state.nickname,
           school: state.school,
           className: state.className,
@@ -1498,13 +1503,96 @@
   document.getElementById('btn-open-rank').addEventListener('click', openSchoolRanking);
   document.getElementById('btn-close-rank').addEventListener('click', () => modalRanking.classList.add('hidden'));
 
-  // 로그인 & 캐릭터 선택
+  // 로그인 & 닉네임 설정 & 캐릭터 선택
   function showScreen(name) {
     screenLogin.classList.toggle('hidden', name !== 'login');
+    screenNickname?.classList.toggle('hidden', name !== 'nickname');
     screenSelect.classList.toggle('hidden', name !== 'select');
     screenGame.classList.toggle('hidden', name !== 'game');
     if (name !== 'game') state.timerPaused = true;
     else requestAnimationFrame(resizeVfxCanvas);
+  }
+
+  const PROVIDER_LABEL = {
+    google: '🔵 Google 계정 연결됨',
+    kakao: '💬 카카오 계정 연결됨',
+    apple: '🍎 Apple 계정 연결됨',
+    guest: '🎮 게스트 모드',
+  };
+
+  const RANDOM_NICKS = [
+    '불판요정', '떡볶이장인', '어묵왕자', '치즈볼탱이', '군만두마스터',
+    '야시장셰프', '순대볶음왕', '포차대장', '고추장요정', '오뎅국물러버',
+  ];
+
+  async function detectDeviceAccounts() {
+    const elHint = document.getElementById('auth-device-hint');
+    if (!elHint) return;
+    try {
+      const DeviceAuth = window.Capacitor?.Plugins?.DeviceAuth;
+      if (!DeviceAuth) {
+        elHint.textContent = '✨ 아이디·비번 없이 1초 간편 로그인 지원';
+        return;
+      }
+      const info = await DeviceAuth.getAvailableAccounts();
+      const found = [];
+      if (info?.google) found.push('Google');
+      if (info?.kakao) found.push('카카오');
+      if (info?.apple) found.push('Apple');
+      if (found.length > 0) {
+        elHint.textContent = `📱 사용 중인 ${found.join('·')} 계정 감지됨 — 누르면 바로 로그인!`;
+      } else {
+        elHint.textContent = '✨ 아이디·비번 입력 없이 원터치 간편 로그인';
+      }
+    } catch (_) {
+      elHint.textContent = '✨ 아이디·비번 입력 없이 원터치 간편 로그인';
+    }
+  }
+
+  async function signInWithProvider(provider) {
+    const DeviceAuth = window.Capacitor?.Plugins?.DeviceAuth;
+    if (DeviceAuth) {
+      const res = await DeviceAuth.signIn({ provider });
+      if (res?.cancelled) {
+        showToast('로그인이 취소되었습니다.');
+        return null;
+      }
+      return {
+        provider: res.provider || provider,
+        playerId: res.playerId || getOrCreatePlayerId(),
+        maskedAccount: res.maskedAccount || '',
+      };
+    }
+    // 웹 브라우저 폴백: 기기 저장 소셜 식별자 사용 (아이디/비번 입력 없음)
+    const storageKey = `boltaeng_web_uid_${provider}`;
+    let pid = localStorage.getItem(storageKey);
+    if (!pid) {
+      const prefix = provider === 'google' ? 'g_' : provider === 'kakao' ? 'k_' : provider === 'apple' ? 'a_' : 'p_';
+      pid = prefix + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem(storageKey, pid);
+    }
+    return {
+      provider,
+      playerId: pid,
+      maskedAccount: provider === 'guest' ? '게스트' : '간편 연결 계정',
+    };
+  }
+
+  function openNicknameScreen() {
+    const badge = document.getElementById('nickname-account-badge');
+    if (badge) {
+      const base = PROVIDER_LABEL[state.authProvider] || PROVIDER_LABEL.guest;
+      badge.textContent = state.authMasked && state.authProvider !== 'guest'
+        ? `${base} (${state.authMasked})`
+        : base;
+    }
+    const elNick = document.getElementById('input-nickname');
+    const elSch = document.getElementById('input-school');
+    const elCls = document.getElementById('input-class');
+    if (elNick) elNick.value = state.hasCustomNick ? state.nickname : '';
+    if (elSch) elSch.value = state.school || '볼탱이고등학교';
+    if (elCls) elCls.value = state.className || '1학년 1반';
+    showScreen('nickname');
   }
 
   document.getElementById('login-hero-svgs').innerHTML = [0, 2, 13]
@@ -1537,16 +1625,46 @@
   }
 
   document.querySelectorAll('.login-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.nickname = document.getElementById('input-nickname').value.trim() || '볼탱이셰프';
-      state.school = document.getElementById('input-school').value.trim() || '볼탱이고등학교';
-      state.className = document.getElementById('input-class')?.value.trim() || '1학년 1반';
-      localStorage.setItem('boltaeng_nick', state.nickname);
-      localStorage.setItem('boltaeng_school', state.school);
-      localStorage.setItem('boltaeng_class', state.className);
-      renderChefSelect();
-      showScreen('select');
+    btn.addEventListener('click', async () => {
+      const provider = btn.dataset.provider || 'guest';
+      const auth = await signInWithProvider(provider);
+      if (!auth) return;
+      state.playerId = auth.playerId;
+      state.authProvider = auth.provider;
+      state.authMasked = auth.maskedAccount;
+      localStorage.setItem('boltaeng_pid', state.playerId);
+      localStorage.setItem('boltaeng_auth_provider', state.authProvider);
+      localStorage.setItem('boltaeng_auth_masked', state.authMasked);
+      openNicknameScreen();
     });
+  });
+
+  document.getElementById('btn-random-nick')?.addEventListener('click', () => {
+    const elNick = document.getElementById('input-nickname');
+    if (!elNick) return;
+    const pick = RANDOM_NICKS[Math.floor(Math.random() * RANDOM_NICKS.length)];
+    elNick.value = `${pick}${Math.floor(10 + Math.random() * 89)}`;
+  });
+
+  document.getElementById('btn-confirm-nickname')?.addEventListener('click', () => {
+    const elNick = document.getElementById('input-nickname');
+    const rawNick = (elNick?.value || '').trim();
+    if (rawNick.length < 2) {
+      showToast('🏷️ 닉네임을 2글자 이상 만들어주세요!');
+      elNick?.focus();
+      return;
+    }
+    state.nickname = rawNick.slice(0, 10);
+    state.school = document.getElementById('input-school')?.value.trim() || '볼탱이고등학교';
+    state.className = document.getElementById('input-class')?.value.trim() || '1학년 1반';
+    state.hasCustomNick = true;
+    localStorage.setItem('boltaeng_nick', state.nickname);
+    localStorage.setItem('boltaeng_school', state.school);
+    localStorage.setItem('boltaeng_class', state.className);
+    localStorage.setItem('boltaeng_has_nick', '1');
+    submitRankToAws();
+    renderChefSelect();
+    showScreen('select');
   });
 
   document.getElementById('btn-start-play').addEventListener('click', () => {
@@ -1842,6 +1960,7 @@
 
   // 초기화
   initAdMobBanner();
+  detectDeviceAccounts();
   renderChefSelect();
   const params = new URLSearchParams(location.search);
   const sharedSchool = params.get('school');

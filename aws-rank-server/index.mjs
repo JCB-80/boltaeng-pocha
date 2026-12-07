@@ -33,6 +33,7 @@ export const handler = async (event) => {
     if (method === "POST" && path.endsWith("/rank/submit")) {
       const body = JSON.parse(event.body || "{}");
       const playerId = String(body.playerId || "").trim().slice(0, 64);
+      const authProvider = String(body.authProvider || "guest").trim().slice(0, 16);
       const nickname = String(body.nickname || "볼탱이셰프").trim().slice(0, 14);
       const school = String(body.school || "볼탱이고등학교").trim().slice(0, 20);
       const className = String(body.className || "1학년 1반").trim().slice(0, 14);
@@ -51,6 +52,7 @@ export const handler = async (event) => {
         TableName: TABLE_NAME,
         Item: {
           playerId,
+          authProvider,
           nickname,
           school,
           className,
