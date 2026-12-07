@@ -41,8 +41,10 @@ html, body {
   height: 100dvh;
   max-height: 860px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 16px;
   background: linear-gradient(180deg, rgba(20, 12, 8, 0.45) 0%, rgba(16, 10, 7, 0.82) 100%),
               url('assets/kitchen_bg.jpg') center/cover no-repeat;
@@ -50,6 +52,7 @@ html, body {
 
 .auth-card {
   width: 100%;
+  margin: auto 0;
   background: rgba(38, 24, 17, 0.88);
   backdrop-filter: blur(8px);
   border: 2.5px solid #8c5a37;
@@ -61,7 +64,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 11px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .title-badge {

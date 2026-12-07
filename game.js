@@ -1639,6 +1639,14 @@
     });
   });
 
+  document.querySelectorAll('#screen-nickname input, #modal-settings input').forEach((inp) => {
+    inp.addEventListener('focus', () => {
+      setTimeout(() => {
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 240);
+    });
+  });
+
   document.getElementById('btn-random-nick')?.addEventListener('click', () => {
     const elNick = document.getElementById('input-nickname');
     if (!elNick) return;
