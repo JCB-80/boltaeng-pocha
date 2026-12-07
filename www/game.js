@@ -1805,8 +1805,7 @@
     if (!AdMob) return;
     try {
       await AdMob.initialize({
-        testingDevices: ['CA045536FC150F4D16D64120E4CAEF38'],
-        initializeForTesting: true,
+        initializeForTesting: ADMOB_CONFIG.isTesting,
       });
       AdMob.addListener?.('bannerAdSizeChanged', (info) => {
         console.log('[AdMob] bannerAdSizeChanged:', JSON.stringify(info));
