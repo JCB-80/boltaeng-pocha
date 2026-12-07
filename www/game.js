@@ -50,7 +50,7 @@
     startTier:ranking.board().me.tier,t:0,phase:'welcome',queue:[],next:1,arrival:5,active:null,
     lastSeen:Array(castSize).fill(0),lastTaste:{},streak:0,
     fire:'normal',
-    stats:{served:0,combo:0,satisfaction:100,income:0,coins:0,extra:0,wrong:0,mistake:0,miss:0,burn:0,leave:0}});
+    stats:{served:0,combo:0,satisfaction:100,complaint:0,income:0,coins:0,extra:0,wrong:0,mistake:0,miss:0,burn:0,leave:0}});
   let s=blank(), previous=performance.now(), savedSecond=-1;
   let noteUntil=0, displayedPosition=0;
   const guest=id=>s.queue.find(c=>c.n===id);
@@ -200,7 +200,8 @@
     const tip=quick?Math.round(d.price*.25):0;
     const earned=Math.round((d.price+tip)*multiplier);
     const extra=s.fire==='high'?charTip(g):0;
-    const amount=Math.round(d.price*5*multiplier);
+    const complaintMult = Math.max(0.5, 1 - (s.stats.complaint || 0) * 0.1);
+    const amount=Math.round(d.price*5*multiplier*complaintMult);
     if(!ranking.credit(s.id+':'+g.n,amount)){
       s.queue=s.queue.filter(x=>x!==g);
       notice('info',say('이미 정산된 주문','Already paid','精算済み'));
@@ -226,8 +227,24 @@
     if(s.phase==='welcome'||s.phase==='pick'){
       if(s.active!==null) return;
       if(g.held)beginTiming(g);else startDish(g);
-    }else if(s.phase==='heat') {
+    }else if(s.phase==='heat' && g===active()) {
       serve(g,position);
+    }else if(['peek','mix','heat'].includes(s.phase) && g!==active()){
+      const prev=active();
+      if(prev){
+        prev.held=false;
+        prev.end-=3;
+        react(prev,'😠');
+      }
+      s.stats.complaint=(s.stats.complaint||0)+1;
+      s.stats.satisfaction=Math.max(0,s.stats.satisfaction-10);
+      s.streak=0;
+      const pct=Math.min(50,(s.stats.complaint||0)*10);
+      notice('bad',say(`요리 포기! 불만도 ${s.stats.complaint} (랭킹 매출 -${pct}%)`,`Abandoned! Complaint ${s.stats.complaint} (-${pct}% rank)`,`調理放棄！不満 ${s.stats.complaint}`),2,'😠');
+      if(prev&&prev.end<=s.t)expireGuests();
+      if(guest(g.n)===g){
+        if(g.held)beginTiming(g);else startDish(g);
+      }
     }
   }
   function panTap(){
@@ -347,7 +364,8 @@
         }
         node.onpointerdown=e=>{
           if(!e.isPrimary||e.button!==0)return;
-          if(!['welcome','pick','heat'].includes(s.phase))return;
+          if(!['welcome','pick','peek','mix','heat'].includes(s.phase))return;
+          if(['peek','mix'].includes(s.phase)&&g===active())return;
           timedPointer=e.pointerId;
           tapGuest();
         };
@@ -362,7 +380,7 @@
       label.dataset.level='★'.repeat(dish(g).level+1);
       label.dataset.char=String(!g.held&&charTip(g)>0);
       put(label,showOrders?(g.held?say('꺼내기','Ready','取出す'):say(...dish(g).name)):'');
-      node.setAttribute('aria-disabled',String(!showOrders&&s.phase!=='heat'));
+      node.setAttribute('aria-disabled',String(['peek','mix'].includes(s.phase)&&g===active()));
     }
     hud();
   }
@@ -557,6 +575,7 @@
   const words={
     satisfaction:['고객 만족도','Customer satisfaction','お客さま満足度'],
     satisfactionShort:['만족','Happy','満足'],
+    complaint:['불만도(랭킹 페널티)','Complaints (Rank Penalty)','不満度（順位ペナルティ）'],
     normalFire:['보통불','Normal','中火'],highFire:['강불','High','強火'],
     oneLap:['강불 · 1왕복','High · 1 lap','強火 · 1往復'],
     extra:['포함된 불맛 팁','Sear tips included','強火チップ内訳'],
