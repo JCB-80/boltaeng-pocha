@@ -25,12 +25,21 @@
   let muted=read('muted')==='1';
   const sounds=['pocha-01-ingredient-soft-select','pocha-02-three-tile-chain','pocha-03-serve-warm-plate']
     .map(name=>new Audio('assets/audio/'+name+'.ogg'));
-  const bgm=new Audio('assets/audio/pocha-original-loop.ogg');
-  bgm.loop=true;
-  bgm.volume=0.25;
+  const bgmLobby=new Audio('assets/audio/bgm_lobby.ogg');
+  const bgmIngame=new Audio('assets/audio/bgm_ingame.ogg');
+  bgmLobby.loop=true; bgmLobby.volume=0.28;
+  bgmIngame.loop=true; bgmIngame.volume=0.28;
   function syncBgm(){
-    if(muted||document.hidden){try{bgm.pause();}catch{}}
-    else{try{if(bgm.paused)bgm.play().catch(()=>{});}catch{}}
+    if(muted||document.hidden){
+      try{bgmLobby.pause();bgmIngame.pause();}catch{}
+      return;
+    }
+    const target=inLobby?bgmLobby:bgmIngame;
+    const other=inLobby?bgmIngame:bgmLobby;
+    try{
+      if(!other.paused){other.pause();other.currentTime=0;}
+      if(target.paused)target.play().catch(()=>{});
+    }catch{}
   }
   document.addEventListener('pointerdown',()=>syncBgm(),{passive:true});
   function play(n) {
@@ -699,6 +708,7 @@
   function openLobby(){
     if(!inLobby)save();
     inLobby=true;
+    syncBgm();
     $('settings').close();
     $('result').close();
     const hasRun=!['welcome','end'].includes(s.phase);
@@ -707,6 +717,7 @@
       if(s.phase==='end')fresh();
       previous=performance.now();
       inLobby=false;
+      syncBgm();
     },choice=>{
       if(!ranking.switchPlayer(choice))return false;
       if(!restore())fresh();
