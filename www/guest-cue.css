@@ -1,0 +1,50 @@
+/* Reserve space above the line while serving, including when text is enlarged. */
+[data-phase="heat"] #queue { padding-top: calc(1.5rem + 8px); }
+/* The cue sits above the chosen customer and never captures a touch. */
+.guest-cue {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  z-index: 4;
+  transform: translateX(-50%);
+  display: none;
+  width: max-content;
+  padding: .15em .35em;
+  border: 2px dashed #4c2c12;
+  border-radius: .7em;
+  background: #fff8dd;
+  color: #271a11;
+  font-size: 1rem;
+  line-height: 1.1;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-phase="heat"] .guest-cue[data-state="soon"],
+[data-phase="heat"] .guest-cue[data-state="now"] { display: block; }
+.guest-cue[data-state="soon"]::before { content: "▷ "; }
+.guest-cue[data-state="now"] {
+  border-style: double;
+  border-width: 4px;
+  border-radius: .2em;
+  background: #fff0a5;
+}
+.guest-cue[data-state="now"]::before { content: "◆ "; }
+[data-phase="heat"] .guest:has(.guest-cue[data-state="soon"])::after,
+[data-phase="heat"] .guest:has(.guest-cue[data-state="now"])::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  z-index: 4;
+  border: 7px solid transparent;
+  border-top-color: #fff8dd;
+  border-bottom: 0;
+  pointer-events: none;
+}
+.guest:first-child .guest-cue { left: 0; transform: none; }
+.guest:last-child .guest-cue { left: auto; right: 0; transform: none; }
+@media (forced-colors: active) {
+  .guest-cue { outline: 2px solid CanvasText; }
+}

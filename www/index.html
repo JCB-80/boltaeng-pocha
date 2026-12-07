@@ -1,342 +1,85 @@
-<!DOCTYPE html>
-<html lang="ko">
+<!doctype html>
+<html lang="ko-KR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#331f14" />
-  <title>볼탱이 포차 요리왕! — 25칸 회전 기억 요리 게임</title>
-  <link rel="icon" type="image/png" href="assets/customers/char_0.png" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#221821">
+  <title>볼탱이 철판 포차</title>
+  <link rel="stylesheet" href="griddle.css">
+  <link rel="stylesheet" href="animal.css">
+  <link rel="stylesheet" href="reactions.css">
+  <link rel="stylesheet" href="lobby.css">
+  <link rel="stylesheet" href="fire.css">
+  <link rel="stylesheet" href="satisfaction.css">
+  <link rel="stylesheet" href="guest-cue.css">
+  <link rel="stylesheet" href="auth.css">
+  <script defer src="menu.js"></script>
+  <script defer src="migration.js"></script>
+  <script defer src="rank.js"></script>
+  <script defer src="auth.js"></script>
+  <script defer src="lobby.js"></script>
+  <script defer src="game.js"></script>
 </head>
 <body>
-  <!-- 1. 로그인 / 타이틀 화면 -->
-  <section id="screen-login" class="full-screen">
-    <div class="auth-card">
-      <div class="title-badge">🍢 볼탱이 포차 요리왕!</div>
-      <div id="login-hero-svgs" class="login-hero-svgs"></div>
-      <h1 class="game-title">볼탱이 포차 요리왕!</h1>
-      <p class="game-subtitle">기기에 사용 중인 계정으로 아이디·비번 없이 1초 로그인!</p>
-
-      <div id="auth-device-hint" class="auth-device-hint">📱 기기 계정 확인 중...</div>
-
-      <div class="login-buttons">
-        <button class="login-btn google" data-provider="google" type="button">🔵 Google로 1초 로그인</button>
-        <button class="login-btn kakao" data-provider="kakao" type="button">💬 카카오로 1초 로그인</button>
-        <button class="login-btn apple" data-provider="apple" type="button">🍎 Apple로 1초 로그인</button>
-        <button class="login-btn guest" data-provider="guest" type="button">🎮 게스트로 바로 시작</button>
-      </div>
-      <p class="login-note">* 로그인 후 닉네임을 만들면 반·학교·전국 랭킹에 기록됩니다.</p>
-    </div>
-  </section>
-
-  <!-- 1-2. 닉네임 만들기 & 랭킹 등록 화면 -->
-  <section id="screen-nickname" class="full-screen hidden">
-    <div class="auth-card">
-      <div class="title-badge">🏷️ 랭킹 닉네임 설정</div>
-      <h2>포차에서 사용할<br />닉네임을 만들어주세요!</h2>
-      <div id="nickname-account-badge" class="auth-account-pill">🔵 Google 계정 연결됨</div>
-
-      <div class="nickname-wrap">
-        <label for="input-nickname">셰프 닉네임 (2~10자 · 랭킹에 표시됨)</label>
-        <div class="nick-input-row">
-          <input id="input-nickname" type="text" maxlength="10" placeholder="나만의 닉네임 입력" value="" />
-          <button id="btn-random-nick" class="btn-dice-nick" type="button" title="랜덤 닉네임 추천">🎲</button>
-        </div>
-      </div>
-
-      <div class="nickname-wrap">
-        <label for="input-school">소속 학교 &amp; 반 (우리 반·학교 랭킹 계산용)</label>
-        <div class="school-class-row">
-          <input id="input-school" type="text" maxlength="14" placeholder="볼탱이고등학교" value="볼탱이고등학교" />
-          <input id="input-class" type="text" maxlength="10" placeholder="1학년 1반" value="1학년 1반" />
-        </div>
-      </div>
-
-      <button id="btn-confirm-nickname" class="btn-primary" type="button">
-        ✅ 이 닉네임으로 랭킹 등록 &amp; 시작!
-      </button>
-    </div>
-  </section>
-
-  <!-- 2. 셰프 캐릭터 선택 화면 -->
-  <section id="screen-charselect" class="full-screen hidden">
-    <div class="auth-card select-card">
-      <div class="title-badge">👨‍🍳 파트너 선택</div>
-      <h2>오늘 포차를 맡길<br />볼탱이 셰프를 고르세요!</h2>
-      <p class="select-greet"><strong id="greet-nickname">볼탱이셰프</strong>님, 환영해요!</p>
-
-      <div id="chef-list" class="chef-list"></div>
-
-      <button id="btn-start-play" class="btn-primary" type="button">
-        🔥 이 셰프로 영업 시작!
-      </button>
-    </div>
-  </section>
-
-  <!-- 3. 메인 게임 화면 (포차 카운터 + 25칸 5x5 회전 요리판) -->
-  <div id="screen-game" class="app-shell hidden">
-    <canvas id="vfx-canvas" class="vfx-canvas" aria-hidden="true"></canvas>
-    <!-- 최상단 우드 바: STAGE | 타이머 | 매출 | 코인 | 랭킹/설정 -->
-    <header class="top-wood-bar">
-      <div class="wood-pill stage-badge">STAGE <strong id="stage-num">1</strong></div>
-      <div class="wood-pill timer-pill" id="timer-pill"><strong id="stage-timer">00:55</strong></div>
-      <div class="wood-pill score-pill"><strong id="current-score">0</strong>원</div>
-      <button id="btn-open-shop" class="wood-pill coin-pill-wood" type="button" title="상점 열기">
-        <span class="gold-coin-dot">G</span> <strong id="coin-count">200</strong> <span class="plus-dot">+</span>
-      </button>
-      <div class="wood-actions">
-        <button id="btn-open-weirdbook" class="mini-icon-btn" type="button" title="괴식 도감">📖</button>
-        <button id="btn-open-rank" class="mini-icon-btn rank-btn" type="button" title="우리 학교 랭킹">🏆</button>
-        <button id="btn-open-settings" class="mini-icon-btn" type="button" title="설정 및 게임 방법">⚙️</button>
-      </div>
+  <main id="app" data-phase="welcome">
+    <header>
+      <strong id="time"></strong>
+      <strong id="income"></strong>
+      <span id="combo"></span>
+      <span id="satisfaction" role="status" aria-atomic="true"><span data-i18n="satisfactionShort"></span> <strong id="satisfaction-score"></strong></span>
+      <button type="button" id="pause"><span class="assist" data-i18n="pause">일시정지</span></button>
     </header>
 
-    <!-- 상단 포차 카운터 장면: 실제 일러스트 어닝 아래 볼탱이 손님 대기 -->
-    <section class="pocha-counter-scene">
-      <div class="counter-top-meta">
-        <span id="decor-shelf" class="decor-shelf" title="설치된 인테리어"></span>
-        <span id="combo-streak-pill" class="combo-streak-pill hidden">🔥 2연속!</span>
-        <span id="current-dish-label" class="dish-label">손님 주문을 눌러 시작하세요</span>
-      </div>
-
-      <!-- 손님 말풍선 + 볼탱이 손님 상반신 -->
-      <div id="customers-row" class="customers-row"></div>
-      <div class="steel-counter-ledge" aria-hidden="true"></div>
-    </section>
-
-    <!-- 하단 메인: 나무 테두리 5x5 (25칸) 회전 가림판 + 요리 완료! 버튼 -->
-    <main class="kitchen-tray-area">
-      <div id="cook-status-text" class="cook-status-pill">위쪽 손님의 주문 말풍선을 눌러 요리를 시작하세요</div>
-
-      <div class="wooden-tray-frame">
-        <div id="cook-grid-25" class="cook-grid-25"></div>
-      </div>
-
-      <div class="bottom-action-row">
-        <button id="btn-replay-seq" class="sub-action-btn" type="button">다시(<span id="replay-cost">무료</span>)</button>
-        <div id="fever-gauge-pill" class="fever-gauge-pill">
-          <div id="fever-gauge-fill" class="fever-gauge-fill" style="width: 0%"></div>
-          <span id="fever-gauge-text" class="fever-gauge-text">🔥 폭주 러시 (0/5)</span>
-        </div>
-        <button id="btn-hint-one" class="sub-action-btn" type="button">힌트(<span id="hint-count">2</span>)</button>
-        <button id="btn-add-time" class="sub-action-btn" type="button">+15초</button>
-      </div>
-
-      <div id="toast-msg" class="toast-msg hidden"></div>
-    </main>
-
-    <!-- 하단 Google AdMob 배너 안전 영역 (54px) -->
-    <div id="ad-banner-slot" class="ad-banner-slot" aria-label="광고 배너 영역">
-      <span>AD · Google AdMob 하단 배너 영역</span>
+    <div id="queue"></div>
+    <div class="counter" role="status">
+      <div id="prompt"></div>
+      <div id="notice"></div>
     </div>
-  </div>
 
-  <!-- 스테이지 클리어 모달 -->
-  <div id="modal-stage-clear" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-badge">STAGE CLEAR! 🎉</div>
-      <h2 id="clear-title">오늘 영업 대성공!</h2>
-      <p class="modal-sub" id="clear-sub">남은 시간 보너스 +150🪙 획득!</p>
-      <button id="btn-next-stage" class="btn-serve-green" type="button">
-        ➡️ 다음 스테이지 도전!
-      </button>
-    </div>
-  </div>
-
-  <!-- 게임 오버: 실제 포차 영수증 & 친구 도전장 모달 -->
-  <div id="modal-gameover" class="modal-backdrop hidden">
-    <div class="modal-card receipt-card">
-      <div class="receipt-paper">
-        <div class="receipt-header">🧾 볼탱이 포차 영업 영수증</div>
-        <div class="receipt-school" id="receipt-school">🏫 볼탱이고등학교</div>
-        <div class="receipt-divider">--------------------------------</div>
-        <div class="receipt-reason" id="gameover-title">영업이 종료되었습니다</div>
-        <div class="receipt-row"><span>오늘 판 요리</span><strong id="receipt-dishes">0그릇</strong></div>
-        <div class="receipt-row"><span>진상 손님 격퇴</span><strong id="receipt-villains">0명</strong></div>
-        <div class="receipt-row"><span>발견한 괴식 도감</span><strong id="receipt-weirds">0 / 12</strong></div>
-        <div class="receipt-row"><span>최고 스테이지</span><strong>Stage <span id="best-stage">1</span></strong></div>
-        <div class="receipt-divider">--------------------------------</div>
-        <div class="receipt-total"><span>총 매출</span><strong id="final-score">0원</strong></div>
-        <div class="receipt-rank-line" id="receipt-rank-line">🏆 우리 학교 현재 7위!</div>
+    <div id="pan">
+      <span id="pan-title"></span>
+      <span id="taste" hidden></span>
+      <div id="food" aria-hidden="true" hidden></div>
+      <ol id="recipe" hidden></ol>
+      <div id="heat-track" hidden>
+        <span class="window"></span>
+        <span id="needle"></span>
+        <span id="now" data-i18n="now"></span>
       </div>
-      <div class="gameover-actions">
-        <button id="btn-share-challenge" class="btn-serve-green" type="button">
-          📩 친구에게 도전장 복사 (학교 대항전)
-        </button>
-        <button id="btn-ad-revive" class="btn-primary ad-btn" type="button">
-          📺 광고 보고 부활 (+200G &amp; +25초)
-        </button>
-        <button id="btn-retry-game" class="btn-secondary" type="button">
-          🔄 Stage 1부터 다시하기
-        </button>
+      <button type="button" id="pan-button"></button>
+      <div id="fire-controls" hidden>
+        <button type="button" id="normal-fire" data-i18n="normalFire"></button>
+        <button type="button" id="high-fire" data-i18n="oneLap"></button>
       </div>
     </div>
+    <div id="tray" hidden></div>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <h1 id="settings-title" data-i18n="help">게임 방법</h1>
+      <p id="help-text"></p>
+      <label for="language" data-i18n="language">언어</label>
+      <select id="language">
+        <option value="ko-KR" lang="ko">한국어</option>
+        <option value="en-US" lang="en">English</option>
+        <option value="ja-JP" lang="ja">日本語</option>
+      </select>
+      <button type="button" id="sound"></button>
+      <button type="button" id="settings-remove-ads" class="remove-ads-btn">🚫 배너 광고 제거 (₩2,900)</button>
+      <button type="button" id="resume" data-i18n="resume">계속하기</button>
+      <button type="button" id="to-lobby" data-i18n="lobby">로비 · 순위</button>
+      <button type="button" id="restart" data-i18n="restart">다시 시작</button>
+    </dialog>
+    <dialog id="result" aria-labelledby="result-title">
+      <h1 id="result-title"></h1>
+      <strong id="result-tier"></strong>
+      <dl id="totals"></dl>
+      <button type="button" id="end-lobby" data-i18n="lobby">로비 · 순위</button>
+      <button type="button" id="retry" data-i18n="retry">한 번 더</button>
+    </dialog>
+  </main>
+  <div id="ad-banner-slot" aria-label="광고 배너 영역">
+    <span>AD · Google AdMob 하단 배너 영역</span>
   </div>
-
-  <!-- 괴식(실수 요리) 도감 모달 -->
-  <div id="modal-weirdbook" class="modal-backdrop hidden">
-    <div class="modal-card shop-card">
-      <div class="shop-header">
-        <div class="modal-badge">📖 실수 요리(괴식) 도감</div>
-        <button id="btn-close-weirdbook" class="close-x" type="button" aria-label="닫기">✕</button>
-      </div>
-      <p class="modal-sub" id="weirdbook-progress">수집률: 0 / 12종 (실수할 때마다 새로운 괴식이 해금됩니다!)</p>
-      <div id="weirdbook-grid" class="weirdbook-grid"></div>
-    </div>
-  </div>
-
-  <!-- 셰프 상점 모달 -->
-  <div id="modal-shop" class="modal-backdrop hidden">
-    <div class="modal-card shop-card">
-      <div class="shop-header">
-        <div class="modal-badge">🛒 볼탱이 포차 상점</div>
-        <button id="btn-close-shop" class="close-x" type="button" aria-label="닫기">✕</button>
-      </div>
-      <div class="shop-balance">보유 코인: 🪙 <strong id="shop-coin-count">200</strong></div>
-
-      <div class="shop-section-title">💎 프리미엄 패키지 (인앱결제)</div>
-      <div class="shop-list">
-        <button id="iap-noads" class="shop-item highlight" type="button">
-          <div class="shop-item-left">
-            <span class="shop-icon">🚫</span>
-            <div>
-              <strong>광고 제거 패스</strong>
-              <p>광고 없이 즉시 부활 &amp; 서빙 코인 2배!</p>
-            </div>
-          </div>
-          <span class="price-tag" id="price-noads">₩4,400</span>
-        </button>
-        <button id="iap-starter" class="shop-item" type="button">
-          <div class="shop-item-left">
-            <span class="shop-icon">👑</span>
-            <div>
-              <strong>포차 스타터 팩 (1회)</strong>
-              <p>🪙 1,000코인 + 💡 힌트 5개</p>
-            </div>
-          </div>
-          <span class="price-tag" id="price-starter">₩2,200</span>
-        </button>
-        <button id="iap-coins-big" class="shop-item" type="button">
-          <div class="shop-item-left">
-            <span class="shop-icon">💰</span>
-            <div>
-              <strong>황금 금고</strong>
-              <p>볼탱이 코인 3,000개</p>
-            </div>
-          </div>
-          <span class="price-tag">₩5,500</span>
-        </button>
-      </div>
-
-      <div class="shop-section-title">🏡 포차 꾸미기 (골드로 업그레이드!)</div>
-      <div id="decor-shop-list" class="shop-list">
-        <!-- JS로 꾸미기 아이템 렌더링 -->
-      </div>
-
-      <div class="shop-section-title">🍳 코인 &amp; 광고 교환소</div>
-      <div class="shop-grid-mini">
-        <button id="buy-ad-coins" class="mini-shop-btn ad" type="button">
-          <span>📺 광고 시청</span>
-          <strong>+100 🪙</strong>
-        </button>
-        <button id="buy-hint-pack" class="mini-shop-btn" type="button">
-          <span>💡 힌트 x3</span>
-          <strong>150 🪙</strong>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 우리 반·학교·전국 랭킹 & 계급 모달 -->
-  <div id="modal-ranking" class="modal-backdrop hidden">
-    <div class="modal-card rank-card">
-      <div class="shop-header">
-        <div class="modal-badge">🏆 반·학교 랭킹 &amp; 계급</div>
-        <button id="btn-close-rank" class="close-x" type="button" aria-label="닫기">✕</button>
-      </div>
-      <div id="rank-my-tier-card" class="rank-my-tier-card"></div>
-      <div class="rank-tabs" role="tablist">
-        <button class="rank-tab active" data-scope="class" type="button">🧑‍🎓 우리 반</button>
-        <button class="rank-tab" data-scope="school" type="button">🏫 우리 학교</button>
-        <button class="rank-tab" data-scope="national" type="button">🌍 전국 학교</button>
-      </div>
-      <div id="rank-school-title" class="rank-school-title">🏫 볼탱이고등학교 · 1학년 1반</div>
-      <div id="rank-champion-box" class="rank-champion-box"></div>
-      <div id="rank-list" class="rank-list"></div>
-      <div id="rank-sync-note" class="rank-sync-note">☁️ AWS 실시간 랭킹 연동 준비</div>
-    </div>
-  </div>
-
-  <!-- 설정 & 게임 방법 모달 -->
-  <div id="modal-settings" class="modal-backdrop hidden">
-    <div class="modal-card shop-card">
-      <div class="shop-header">
-        <div class="modal-badge">⚙️ 포차 설정 &amp; 가이드</div>
-        <button id="btn-close-settings" class="close-x" type="button" aria-label="닫기">✕</button>
-      </div>
-
-      <div class="settings-group">
-        <button id="btn-save-progress" class="setting-row-btn" type="button">
-          <span>💾 현재 단계 저장하기</span>
-          <strong>지금 저장</strong>
-        </button>
-        <button id="btn-toggle-sound" class="setting-row-btn" type="button">
-          <span>🔊 BGM &amp; 효과음</span>
-          <strong id="sound-state-text">켜짐</strong>
-        </button>
-        <button id="btn-toggle-vib" class="setting-row-btn" type="button">
-          <span>📳 버튼 진동</span>
-          <strong id="vib-state-text">켜짐</strong>
-        </button>
-        <button id="btn-open-guide" class="setting-row-btn" type="button">
-          <span>📖 게임 방법 보기</span>
-          <strong>열기 →</strong>
-        </button>
-      </div>
-
-      <div class="shop-section-title">🏫 프로필 변경</div>
-      <div class="settings-profile">
-        <input id="setting-nickname" type="text" maxlength="10" placeholder="셰프 닉네임" />
-        <input id="setting-school" type="text" maxlength="14" placeholder="소속 학교" />
-        <input id="setting-class" type="text" maxlength="10" placeholder="학년/반 (예: 2학년 3반)" />
-        <button id="btn-save-profile" class="btn-gold" type="button">저장하기</button>
-      </div>
-
-      <button id="btn-reset-data" class="btn-secondary reset-btn" type="button">
-        🗑️ 전체 기록 초기화
-      </button>
-    </div>
-  </div>
-
-  <!-- 게임 방법 가이드 모달 -->
-  <div id="modal-guide" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-badge">📖 포차 영업 가이드</div>
-      <h2>어떻게 요리하나요?</h2>
-      <div class="guide-steps">
-        <div class="guide-step"><span>1️⃣</span><p><strong>손님 주문 클릭:</strong> 카운터 위 손님의 말풍선을 눌러 주문을 받으세요.</p></div>
-        <div class="guide-step"><span>2️⃣</span><p><strong>순서 기억 &amp; 회전:</strong> 25칸에 잠깐 떴다가 회전하며 숨겨지는 재료 순서를 기억하세요.</p></div>
-        <div class="guide-step"><span>3️⃣</span><p><strong>순서대로 뒤집기 &amp; 완료:</strong> 1번부터 차례로 뒤집은 뒤 <strong>[요리 완료!]</strong>를 누르면 서빙!</p></div>
-        <div class="guide-step"><span>4️⃣</span><p><strong>파산 주의:</strong> 손님을 오래 기다리게 하면 <strong>-100🪙</strong> 차감, 0원이 되면 영업 종료!</p></div>
-      </div>
-      <button id="btn-close-guide" class="btn-serve-green" type="button">알겠어요! 영업 시작</button>
-    </div>
-  </div>
-
-  <!-- 모의 보상형 광고 오버레이 -->
-  <div id="modal-ad" class="modal-backdrop hidden">
-    <div class="modal-card ad-sim-card">
-      <div class="modal-badge">📺 보상형 광고 (AdMob 연동 자리)</div>
-      <p class="ad-sim-text">실제 앱 배포 시 여기에 Google AdMob 리워드 광고가 재생됩니다.</p>
-      <div id="ad-timer" class="ad-timer">2</div>
-      <p class="ad-sim-hint">잠시 후 보상이 지급됩니다...</p>
-    </div>
-  </div>
-
-  <script src="game.js"></script>
 </body>
 </html>
+

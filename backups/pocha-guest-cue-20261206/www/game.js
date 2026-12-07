@@ -1,0 +1,659 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const key = 'pocha-guest-cue-v1:';
+  const {ranking,lobby}=window;
+  const profileKey=k=>key+(['run','best'].includes(k)?ranking.playerId()+':':'')+k;
+  let inLobby=true;
+  const castSize = 12;
+  const read = k => { try { return localStorage.getItem(profileKey(k)); } catch { return null; } };
+  function write(k,value) {
+    try { value === null ? localStorage.removeItem(profileKey(k)) : localStorage.setItem(profileKey(k),value); }
+    catch { /* Private browsing may disable storage. The shift can still run. */ }
+  }
+  const langs=['ko-KR','en-US','ja-JP'];
+  let lang = langs.indexOf(read('lang'));
+  if (lang<0) lang = navigator.language.startsWith('ja')?2:navigator.language.startsWith('en')?1:0;
+  const say=(...names)=>names[lang];
+  const {items, dishes} = window.pochaMenu;
+  const levels = [
+    {name:['쉬움','Easy','初級'], width:28, sweep:1.32},
+    {name:['보통','Medium','中級'], width:22, sweep:1.16},
+    {name:['어려움','Hard','上級'], width:16, sweep:1}
+  ];
+  const duration=180;
+  let muted=read('muted')==='1';
+  const sounds=['pocha-01-ingredient-soft-select','pocha-02-three-tile-chain','pocha-03-serve-warm-plate']
+    .map(name=>new Audio('assets/audio/'+name+'.ogg'));
+  function play(n) {
+    if (muted || document.hidden) return;
+    const a=sounds[n]; a.currentTime=0; a.volume=.42;
+    a.play().catch(()=>{});
+  }
+  const shuffle = values => {
+    const a=[...values];
+    for(let i=a.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  };
+  const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:2,
+    startTier:ranking.board().me.tier,t:0,phase:'welcome',queue:[],next:1,arrival:5,active:null,
+    lastSeen:Array(castSize).fill(0),lastTaste:{},streak:0,
+    fire:'normal',
+    stats:{served:0,combo:0,satisfaction:100,income:0,coins:0,extra:0,wrong:0,mistake:0,miss:0,burn:0,leave:0}});
+  let s=blank(), previous=performance.now(), savedSecond=-1;
+  let noteUntil=0, displayedPosition=0;
+  const guest=id=>s.queue.find(c=>c.n===id);
+  const active=()=>guest(s.active);
+  const dish=g=>dishes[g.d];
+  const recipe=g=>dish(g).variants[g.variant];
+  const canSear=g=>recipe(g).steps.some(id=>id==='grill'||id==='stir');
+  // Variant 1 finishes on the grill or in the wok. Variant 0 prefers a fresh topping.
+  const charTip=g=>canSear(g)&&g.variant===1?Math.round(dish(g).price*.5):0;
+  const left=g=>Math.ceil(Math.max(0,g.end-s.t));
+  const urgent=()=>s.queue.reduce((a,b)=>!a || a.end>b.end?b:a,null);
+  const rush=()=>(s.t>=45 && s.t<75)||(s.t>=120 && s.t<150);
+  const tag=n=>'#'+n;
+  const put=(node,value)=>{if(node.textContent!==String(value))node.textContent=value;};
+  const visible=(id,on)=>{$(id).hidden=!on;};
+  function notice(kind,value,seconds=2,reaction='') {
+    const label=$('notice');
+    label.dataset.kind=kind;
+    label.textContent=value;
+    if(reaction){
+      const bubble=document.createElement('span');
+      bubble.className='reaction';
+      bubble.textContent=reaction;
+      label.prepend(bubble);
+    }
+    noteUntil=s.t+seconds;
+  }
+  function react(g,emoji){
+    g.reaction=emoji;
+    g.reactUntil=s.t+1.4;
+  }
+  function arrive() {
+    const actors=shuffle(Array.from({length:castSize},(_,i)=>i)).filter(i=>!s.queue.some(g=>g.sprite===i));
+    // Increase difficulty on NEW orders, never on an order already in play.
+    const level=s.t<40?0:s.t<95?1:2;
+    const pool=shuffle(dishes.map((_,i)=>i)).filter(i=>dishes[i].level===level&&!s.queue.some(g=>g.d===i));
+    const leastSeen=Math.min(...actors.map(a=>s.lastSeen[a]));
+    const candidates=actors.filter(a=>s.lastSeen[a]===leastSeen);
+    const newTaste=(a,id)=>a%dishes[id].variants.length!==s.lastTaste[id];
+    const d=s.next===1||s.next===3?0:s.next===2?1:
+      (pool.find(id=>candidates.some(a=>newTaste(a,id)))??pool[0]);
+    const count=dishes[d].variants.length;
+    const sprite=candidates.find(i=>newTaste(i,d))??actors.find(i=>newTaste(i,d))??candidates[0];
+    s.lastSeen[sprite]=s.next;
+    const variant=sprite%count;
+    s.lastTaste[d]=variant;
+    const g={n:s.next++,d,sprite,variant,end:s.t+dishes[d].patience,held:false};
+    s.queue.push(g);
+    if(s.phase!=='welcome' && noteUntil<=s.t)
+      notice('info',tag(g.n)+say(' 입장', ' joined', ' 来店'),1.2);
+    return g;
+  }
+  function save(){
+    write('run',['welcome','end'].includes(s.phase)?null:JSON.stringify(s));
+    savedSecond=Math.floor(s.t);
+  }
+  function enter(mode){
+    s.phase=mode;
+    paint();
+    save();
+  }
+  function fresh(){
+    s=blank(); noteUntil=0;
+    $('queue').replaceChildren();
+    $('settings').close(); $('result').close();
+    arrive(); arrive();
+    enter('welcome');
+  }
+  function pick(){
+    s.active=null;
+    s.fire='normal';
+    while(s.queue.length<2) arrive();
+    enter('pick');
+  }
+  function startDish(g){
+    s.active=g.n;
+    const rec=recipe(g).steps;
+    const decoys=shuffle(Object.keys(items).filter(id=>!rec.includes(id)));
+    s.options=shuffle([...rec,...decoys.slice(0,12-rec.length)]);
+    s.step=0;
+    peek(s.phase==='welcome');
+  }
+  function peek(firstOrder=false){
+    const rec=recipe(active()).steps;
+    s.peekUntil=s.t+(firstOrder?4:1.5+rec.length*.5)+(canSear(active())?1:0);
+    enter('peek');
+  }
+  function addItem(id) {
+    const g=active(), d=recipe(g);
+    if(id!==d.steps[s.step]){
+      g.end-=2; s.stats.mistake++;
+      react(g,'😖');
+      const reason=d.steps.includes(id)?say('순서 실수','Wrong step','順番違い'):say('재료 실수','Wrong item','材料違い');
+      notice('bad',reason+say(' · 대기 −2초',' · wait −2s',' · 待ち −2秒'));
+      if(g.end<=s.t) expireGuests();
+      paint();save();
+      return;
+    }
+    s.step++;
+    play(0);
+    if(s.step<d.steps.length) {paint();save();return;}
+    beginTiming(g);
+  }
+  function beginTiming(g) {
+    const level=levels[dish(g).level];
+    s.active=g.n;
+    s.heatAt=s.t;
+    s.unlock=s.t;
+    s.target=30+Math.floor(Math.random()*41)-level.width/2;
+    const grace=s.stats.served===0?10:8;
+    s.burnAt=s.t+(s.fire==='high'?2*level.sweep:grace);
+    noteUntil=0;
+    play(1);
+    enter('heat');
+  }
+  function hitTarget(position){
+    return position>=s.target && position<=s.target+levels[dish(active()).level].width;
+  }
+  function serve(g, position){
+    if(s.phase!=='heat'||s.t>=s.burnAt||s.t<s.unlock||guest(g.n)!==g)return;
+    if(g!==active()){
+      s.stats.wrong++;
+      react(g,'❓');
+      notice('bad',tag(g.n)+say(' 주문 아님!',' Wrong guest!',' 注文違い！'),1);
+      save();
+      return;
+    }
+    if(!hitTarget(position)){
+      s.stats.miss++;
+      react(g,'😣');
+      const penalty=Math.min(5,s.stats.satisfaction);
+      s.stats.satisfaction-=penalty;
+      const feedback=penalty
+        ?say('만족도 −'+penalty,'Satisfaction −'+penalty,'満足度 −'+penalty)
+        :say('만족도 0','Satisfaction 0','満足度 0');
+      notice('bad',say('실패! 다시 · ','Miss · retry · ','ミス · もう一度 · ')+feedback,1.3);
+      hud();
+      save();
+      return;
+    }
+    const d=dish(g), multiplier=1+Math.min(.5,s.streak*.1);
+    const quick=g.end-s.t>=d.patience/2;
+    const tip=quick?Math.round(d.price*.25):0;
+    const earned=Math.round((d.price+tip)*multiplier);
+    const extra=s.fire==='high'?charTip(g):0;
+    const amount=Math.round(d.price*5*multiplier);
+    if(!ranking.credit(s.id+':'+g.n,amount)){
+      s.queue=s.queue.filter(x=>x!==g);
+      notice('info',say('이미 정산된 주문','Already paid','精算済み'));
+      pick();
+      return;
+    }
+    s.stats.income+=amount;
+    s.stats.coins+=earned+extra;
+    s.stats.extra+=extra;
+    s.stats.served++;
+    s.streak++;
+    s.stats.combo=Math.max(s.streak,s.stats.combo);
+    s.queue=s.queue.filter(x=>x!==g);
+    play(2);
+    const reward=quick?say(' 팁 포함',' incl. tip',' チップ込'):'';
+    const paid=extra?'+'+earned+'G · '+say('불맛','Sear','香ばしさ')+' +'+extra+'G':
+      '+₩'+amount.toLocaleString(langs[lang])+' · +'+earned+'G'+reward;
+    notice('good',tag(g.n)+' '+paid,2,extra||quick?'😍':'😊');
+    pick();
+  }
+  function choose(g, position) {
+    if(!g) return;
+    if(s.phase==='welcome'||s.phase==='pick'){
+      if(g.held)beginTiming(g);else startDish(g);
+    }else if(s.phase==='heat') {
+      serve(g,position);
+    }
+  }
+  function panTap(){
+    if(['pick','welcome'].includes(s.phase)) choose(urgent());
+    else if(s.phase==='mix')peek();
+    else if(s.phase==='peek')enter('mix');
+    else if(s.phase==='heat'&&!active().held&&s.fire!=='high'){
+      const g=active();
+      g.held=true;
+      notice('info',tag(g.n)+say(' 접시 보류',' dish held',' 取り置き'));
+      pick();
+    }
+  }
+  function expireGuests(){
+    const lost=s.queue.filter(g=>g.end<=s.t);
+    if(!lost.length)return;
+    const hadActive=lost.some(g=>g.n===s.active);
+    s.queue=s.queue.filter(g=>g.end>s.t);
+    s.streak=0;
+    s.stats.leave+=lost.length;
+    notice('bad',lost.map(g=>tag(g.n)).join('·')+say(' 대기 초과 · 이탈',' left · timed out',' 時間切れ · 退店'),2,'😤');
+    while(s.queue.length<2)arrive();
+    if(hadActive)pick();else {paint();save();}
+  }
+  function end(){
+    s.phase='end';
+    const best=Math.max(s.stats.income,Number(read('best'))||0);
+    s.stats.best=best;
+    write('best',String(best));
+    paint();save();
+    $('totals').replaceChildren();
+    for(const [stat,value] of Object.entries(s.stats)){
+      const dt=document.createElement('dt'), dd=document.createElement('dd');
+      dt.textContent=translate(stat); dd.dataset.stat=stat; dd.textContent=value.toLocaleString(langs[lang]);
+      $('totals').append(dt,dd);
+    }
+    const {me,tiers}=ranking.board();
+    const title=say(...tiers[me.tier].name);
+    put($('result-tier'), (me.tier>s.startTier?say('승급! ','Promoted! ','昇格！'):'')+
+      title+' · '+say('누적 ','Total ','累計 ')+'₩'+me.total.toLocaleString(langs[lang]));
+    $('result').showModal();
+  }
+  function tick(){
+    const now=performance.now(), dt=(now-previous)/1000;
+    previous=now;
+    if(inLobby||document.hidden||$('settings').open||['welcome','end'].includes(s.phase))return;
+    s.t=Math.min(duration,s.t+dt);
+    if(s.t>=duration-1e-7){s.t=duration; end();return;}
+    expireGuests();
+    if(s.t>=s.arrival){
+      s.arrival=s.t+(rush()?(s.queue.length>=4?1.5:s.queue.length===3?3:5):8);
+      if(s.queue.length<4){
+        arrive();
+        if(s.phase==='pick')paint();else drawLine();
+        save();
+      }
+    }
+    if(s.phase==='peek' && s.t>=s.peekUntil)enter('mix');
+    if(s.phase==='heat' && s.t>=s.burnAt){
+      active().held=false;
+      react(active(),'😤');
+      s.streak=0;
+      s.stats.burn++;
+      const cause=s.fire==='high'?say(' 강불에 태웠어요',' burned on high',' 強火で焦げた'):
+        say(' 태웠어요',' burned',' 焦げた');
+      notice('bad',tag(s.active)+cause+say(' · 다시 조리',' · retry',' · 作り直し'),2,'😤');
+      pick();
+    }
+    hud();
+    if(savedSecond!==Math.floor(s.t))save();
+  }
+  function click(fn){
+    if (inLobby||$('settings').open||$('result').open||document.hidden)return;
+    const phase=s.phase, owner=s.active;
+    tick();
+    if(s.phase===phase&&s.active===owner)fn();
+  }
+  // After a sale the queue moves underneath the finger. A browser may send
+  // the release click to the new guest, even though touch-down already served.
+  let timedPointer=null;
+  document.addEventListener('pointerdown',e=>{
+    if(e.isPrimary)timedPointer=null;
+  },true);
+  document.addEventListener('click',e=>{
+    if(timedPointer!==null && (e.pointerId===timedPointer || e.detail>0)){
+      timedPointer=null;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  },true);
+  function drawLine(){
+    const row=$('queue'), showOrders=['welcome','pick'].includes(s.phase);
+    for (const node of [...row.children])if(!guest(Number(node.dataset.num)))node.remove();
+    for (const g of s.queue){
+      let node=row.querySelector('[data-num="'+g.n+'"]');
+      if(!node){
+        node=document.createElement('button');
+        node.type='button';
+        node.className='guest';
+        node.dataset.num=g.n;
+        node.dataset.actor=g.sprite;
+        node.innerHTML='<span class="number"></span><span class="portrait" aria-hidden="true"><span class="cutout"><img alt=""></span></span><span class="order-name"></span><span class="seconds"></span><span class="meter"><i></i></span>';
+        node.dataset.sheet=Math.floor(g.sprite/4);
+        const cue=document.createElement('span');
+        cue.className='guest-cue';
+        cue.dataset.state='none';
+        cue.setAttribute('aria-hidden','true');
+        node.append(cue);
+        const feeling=document.createElement('span');
+        feeling.className='feeling';
+        feeling.setAttribute('aria-hidden','true');
+        node.querySelector('.portrait').after(feeling);
+        node.querySelector('img').src='assets/customers/'+node.dataset.sheet+'.png';
+        // Judge the needle visible at touch-down before tick advances time.
+        // The click on release must not open a new order or pay twice.
+        function tapGuest(){
+          const position=displayedPosition;
+          click(()=>{if(guest(g.n)===g)choose(g,position)});
+        }
+        node.onpointerdown=e=>{
+          if(!e.isPrimary||e.button!==0||s.phase!=='heat')return;
+          timedPointer=e.pointerId;
+          tapGuest();
+        };
+        node.onclick=tapGuest;
+        row.append(node);
+      }
+      node.dataset.plate=g.held?'ready':'waiting';
+      node.dataset.active=String(g.n===s.active&&['peek','mix'].includes(s.phase));
+      put(node.querySelector('.number'),tag(g.n));
+      const label=node.querySelector('.order-name');
+      label.hidden=!showOrders;
+      label.dataset.level='★'.repeat(dish(g).level+1);
+      label.dataset.char=String(!g.held&&charTip(g)>0);
+      put(label,showOrders?(g.held?say('꺼내기','Ready','取出す'):say(...dish(g).name)):'');
+      node.setAttribute('aria-disabled',String(!showOrders&&s.phase!=='heat'));
+    }
+    hud();
+  }
+  const pickPrompt=()=>rush()&&s.queue.length>=3
+    ?say('주문 밀림! 어느 손님부터?','Rush! Who’s next?','混雑中！次はどのお客さん？')
+    :say('어느 손님부터 할까요?','Who’s next?','次はどのお客さん？');
+  function hud(){
+    if(s.phase==='pick')put($('prompt'),pickPrompt());
+    const seconds=Math.ceil(duration-s.t);
+    put($('time'),Math.floor(seconds/60).toString().padStart(2,'0')+':'+(seconds%60).toString().padStart(2,'0'));
+    put($('income'),s.stats.income.toLocaleString(langs[lang]));
+    put($('combo'),s.streak);
+    put($('satisfaction-score'),s.stats.satisfaction);
+    $('satisfaction').dataset.low=String(s.stats.satisfaction<40);
+    $('satisfaction').setAttribute('aria-label',
+      say('고객 만족도 ','Customer satisfaction ','お客さま満足度 ')+s.stats.satisfaction);
+    const priority=urgent();
+    for(const node of $('queue').children){
+      const g=guest(Number(node.dataset.num));
+      const remaining=Math.max(0,(g.end-s.t)/dish(g).patience);
+      const burned=g.reaction==='😤'&&g.reactUntil>s.t;
+      const disappointed=g.reaction==='😣'&&g.reactUntil>s.t;
+      node.toggleAttribute('data-burned',burned);
+      node.dataset.mood=burned||remaining<=.25?'angry':disappointed||remaining<=.5?'tense':'calm';
+      put(node.querySelector('.feeling'),g.reactUntil>s.t?g.reaction:
+        remaining<=.25?'💢':remaining<=.5?'😥':'😋');
+      node.dataset.next=String(g===priority&&['welcome','pick'].includes(s.phase));
+      put(node.querySelector('.seconds'),left(g)+say('초','s','秒'));
+      node.querySelector('.meter i').style.width=(remaining*100).toFixed(1)+'%';
+    }
+    if(s.t>=noteUntil){
+      $('notice').dataset.kind='info';
+      put($('notice'),rush()?say('손님 몰리는 시간','Busy hour','混雑中'):'');
+    }
+    if(s.phase==='heat')drawNeedle(s.t);
+  }
+  function drawNeedle(time){
+    const level=levels[dish(active()).level];
+    const leg=((time-s.heatAt)/level.sweep)%2;
+    displayedPosition=100*(leg<=1?leg:2-leg);
+    const track=$('heat-track');
+    track.style.setProperty('--position',displayedPosition+'%');
+    const onTarget=hitTarget(displayedPosition)&&time>=s.unlock&&time<s.burnAt&&time<active().end;
+    $('app').dataset.heat=onTarget?'good':'raw';
+    const distance=leg<=1?s.target-displayedPosition:displayedPosition-(s.target+level.width);
+    const secondsToTarget=distance*level.sweep/100;
+    const approaching=distance>0&&secondsToTarget<=.25&&time>=s.unlock&&
+      time+secondsToTarget<s.burnAt&&time+secondsToTarget<active().end;
+    for(const node of $('queue').children){
+      const cue=node.querySelector('.guest-cue');
+      const selected=Number(node.dataset.num)===s.active;
+      const state=selected&&onTarget?'now':selected&&approaching?'soon':'none';
+      if(cue.dataset.state!==state)cue.dataset.state=state;
+      put(cue,state==='now'?say('지금!','Now!','今！'):
+        state==='soon'?say('곧!','Soon!','もうすぐ！'):'');
+    }
+    const seconds=Math.max(0,s.burnAt-time).toFixed(1);
+    put($('pan-title'),(s.fire==='high'?'🔥 ':'')+say('타기까지','Burns in','焦げるまで')
+      +' · '+seconds+say('초','s','秒'));
+  }
+  function animateNeedle(){
+    if(s.phase==='heat'&&!inLobby&&!document.hidden&&!$('settings').open){
+      drawNeedle(s.t+(performance.now()-previous)/1000);
+    }
+    requestAnimationFrame(animateNeedle);
+  }
+  // Artwork bounds in the two 3×3 sheets, including pan handles and skewers.
+  const plates=[
+    [8,41,402,373],[422,41,402,366],[833,42,405,360],
+    [14,425,397,378],[419,451,399,354],[822,453,417,351],
+    [3,837,409,386],[413,818,403,402],[818,838,431,389],
+    [15,69,388,337],[416,79,410,312],[840,63,396,338],
+    [0,463,412,346],[416,462,402,341],[821,461,424,354],
+    [8,862,399,356],[411,859,407,363],[820,847,427,392]
+  ];
+  const plateSheets=[0,1].map(i=>{
+    const image=new Image();
+    image.src='assets/dishes/plates-'+i+'.png';
+    return image;
+  });
+  function showPlate(id){
+    const image=plateSheets[Math.floor(id/9)];
+    const [x,y,w,h]=plates[id];
+    const canvas=document.createElement('canvas');
+    canvas.width=w;
+    canvas.height=h;
+    $('food').replaceChildren(canvas);
+    image.decode().then(()=>{
+      if(canvas.isConnected)canvas.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
+    }).catch(()=>{if(canvas.isConnected)showFood(dishes[id].img)});
+  }
+  function showFood(src){
+    const holder=$('food');
+    holder.replaceChildren();
+    if(src.startsWith('assets/')){
+      const img=new Image();
+      img.alt='';
+      img.src=src;
+      holder.append(img);
+    }else holder.textContent=src;
+  }
+  function fillItem(node,id){
+    node.dataset.item=id;
+    const [image,...name]=items[id];
+    let graphic;
+    if(image.startsWith('assets/')){
+      graphic=document.createElement('img');
+      graphic.src=image; graphic.alt='';
+    }else{
+      graphic=document.createElement('span');
+      graphic.className='symbol';graphic.textContent=image;
+      graphic.setAttribute('aria-hidden','true');
+    }
+    const label=document.createElement('span');
+    label.className='label';label.textContent=say(...name);
+    node.append(graphic,label);
+  }
+  function paint(){
+    const phase=s.phase, g=active(), d=g&&dish(g), order=g&&recipe(g);
+    $('app').dataset.phase=phase;
+    const adjustable=g&&canSear(g);
+    $('app').dataset.fire=adjustable?s.fire:'none';
+    if(phase!=='heat')delete $('app').dataset.heat;
+    visible('recipe',phase==='peek');
+    visible('taste',phase==='peek');
+    const chooseFire=phase==='peek'&&adjustable;
+    visible('fire-controls',chooseFire);
+    visible('pan-button',!chooseFire&&!(phase==='heat'&&(g.held||s.fire==='high')));
+    visible('tray',phase==='mix');
+    visible('heat-track',phase==='heat');
+    visible('food',phase==='heat'||phase==='pick'||phase==='welcome');
+    $('recipe').replaceChildren();
+    let title='', prompt='', action='';
+    if(phase==='welcome'||phase==='pick'){
+      const next=urgent();
+      showPlate(next.d);
+      title=phase==='welcome'
+        ?say('취향대로 조리 → 초록에 손님 터치','Cook to taste → tap on green','好みに合わせて調理 → 緑でタップ')
+        :say('절반 이상 남으면 팁','Half the wait left earns a tip','残り半分以上でチップ');
+      prompt=phase==='welcome'?say('손님을 눌러 주문을 보세요','Tap a guest to see the order.','お客さんをタップして注文を見る')
+        :pickPrompt();
+      action=tag(next.n)+' '+(next.held?say('접시 꺼내기','Pick up','取出す'):say('주문 받기','Take order','注文を見る'));
+    }else if(phase==='peek'){
+      title=tag(g.n)+' '+say(...d.name)+' · '+say(...levels[d.level].name);
+      const tip=charTip(g);
+      const preference=say(...order.taste);
+      const bonus=say(preference.includes('불맛')?'강불':'불맛','Sear','強火');
+      put($('taste'),preference+(tip?' · '+bonus+' +'+tip+'G':''));
+      prompt=chooseFire?say('순서를 외우고 불을 고르세요','Remember the steps. Pick heat.','順番を覚えて火力を選ぶ'):
+        say('손님 번호와 순서를 기억하세요','Remember the guest and steps.','番号と順番を覚えよう');
+      $('high-fire').setAttribute('aria-pressed',String(s.fire==='high'));
+      $('normal-fire').setAttribute('aria-pressed',String(s.fire==='normal'));
+      action=say('외웠어요','Got it','覚えた');
+      for (const id of order.steps){
+        const li=document.createElement('li');
+        fillItem(li,id);
+        $('recipe').append(li);
+      }
+    }else if(phase==='mix'){
+      prompt=say('기억한 순서로 누르세요','Tap the steps in order.','覚えた順にタップ');
+      title=(s.step+1)+' / '+order.steps.length;
+      action=adjustable?translate(s.fire==='high'?'highFire':'normalFire')+' ↻':say('다시 보기','Review','見直す');
+      const last=items[order.steps[s.step-1]];
+      if(last){
+        if(last[0].startsWith('assets/')){
+          showFood(last[0]);visible('food',true);
+        }else title=last[0]+'  '+title;
+      }
+      const tray=$('tray');
+      if(tray.dataset.key!==g.n+':'+lang+':'+s.options.join()){
+        tray.replaceChildren();
+        tray.dataset.key=g.n+':'+lang+':'+s.options.join();
+        for (const id of s.options){
+          const button=document.createElement('button');
+          button.className='ingredient';button.type='button';
+          fillItem(button,id);
+          button.onclick=()=>click(()=>{if(s.phase==='mix'&&s.options.includes(id))addItem(id)});
+          tray.append(button);
+        }
+      }
+      for(const node of tray.children)node.dataset.used=String(order.steps.slice(0,s.step).includes(node.dataset.item));
+    }else if(phase==='heat'){
+      showPlate(g.d);
+      $('heat-track').style.setProperty('--start',s.target+'%');
+      $('heat-track').style.setProperty('--zone',levels[d.level].width+'%');
+      prompt=say('‘지금!’ 뜨면 주문한 손님 터치','On “Now!”, tap the right guest','「今！」で注文したお客さんをタップ');
+      action=say('접시 보류','Hold dish','取り置き');
+    }
+    put($('pan-title'),title);put($('prompt'),prompt);put($('pan-button'),action);
+    drawLine();
+  }
+  const words={
+    satisfaction:['고객 만족도','Customer satisfaction','お客さま満足度'],
+    satisfactionShort:['만족','Happy','満足'],
+    normalFire:['보통불','Normal','中火'],highFire:['강불','High','強火'],
+    oneLap:['강불 · 1왕복','High · 1 lap','強火 · 1往復'],
+    extra:['포함된 불맛 팁','Sear tips included','強火チップ内訳'],
+    lobby:['로비 · 순위','Lobby · Rank','ロビー · 順位'],now:['지금!','Now!','今！'],
+    help:['밤 포차 · 게임 방법','Night stall · How to play','夜屋台 · 遊び方'],
+    language:['언어','Language','言語'],resume:['계속하기','Resume','再開'],
+    restart:['처음부터','Start over','初めから'],retry:['한 번 더','Play again','もう一度'],
+    pause:['일시정지 및 설정','Pause and settings','一時停止と設定'],
+    served:['서빙한 접시','Dishes served','提供した料理'],combo:['최고 연속','Best streak','最高連続'],
+    income:['매출','Sales','売上'],coins:['획득 코인','Coins earned','獲得コイン'],
+    wrong:['다른 손님 선택','Wrong guest','注文違い'],mistake:['조리 실수','Wrong steps','調理ミス'],
+    burn:['태운 접시','Burned','焦がした料理'],leave:['손님 이탈','Guests lost','退店'],
+    miss:['타이밍 실수','Timing misses','タイミングミス'],
+    best:['최고 매출','Best sales','最高売上']
+  };
+  function translate(key){return say(...words[key])}
+  function textUI(){
+    document.documentElement.lang=langs[lang];
+    document.title=say('볼탱이 밤 포차 · 철판','Boltaeng Night Stall','ボルテンの夜屋台');
+    for(const node of document.querySelectorAll('[data-i18n]'))put(node,translate(node.dataset.i18n));
+    $('language').value=langs[lang];
+    put($('sound'),muted?say('소리 꺼짐','Sound off','サウンド オフ'):say('소리 켜짐','Sound on','サウンド オン'));
+    put($('result-title'),say('오늘 밤 영수증','Tonight’s receipt','今夜のレシート'));
+    put($('help-text'),say(
+      '3분 동안 손님 번호와 조리 순서를 기억하세요. 구이와 볶음은 보통불로 시작해요. 🔥 주문에서 강불을 고르면 불맛 팁을 더 받아요. 조리 중 ↻로 다시 보고 불을 바꿀 수 있어요.\n\n‘지금!’이 뜨면 주문한 손님을 누르세요. 타이밍을 놓칠 때마다 이번 영업의 고객 만족도 5점이 깎여요. 강불은 보류할 수 없고 한 왕복을 놓치면 타요. 태우거나 손님이 떠나면 콤보가 끊겨요. 재료 실수는 대기 −2초. 절반 이상 남기면 빠른 서빙 팁도 붙어요.',
+      'Remember the guest and steps for 3 minutes. Grills and stir-fries default to normal heat. For 🔥 orders, high heat earns a sear tip. Use ↻ to review or change heat.\n\nTap the right guest on “Now!” Each missed timing costs 5 satisfaction points for this shift. High heat burns after one round trip and cannot be held. Burns and departures break your streak. Wrong steps cost 2s. Half the wait left earns a quick tip.',
+      '3分間の営業。番号と手順を覚えましょう。焼き物・炒め物は中火から。🔥の注文は強火で追加チップ。↻で手順の確認と火力の変更ができます。\n\n「今！」で注文したお客さんをタップ。タイミングを外すたび今回の満足度が5点下がります。強火では取り置きできず、針が1往復すると焦げます。焦げや退店で連続記録が途切れます。ミスで待ち時間が2秒減り、残り半分以上で早さのチップが付きます。'));
+  }
+  function setFire(fire){
+    if(s.phase!=='peek'||!canSear(active()))return;
+    s.fire=fire;
+    enter('mix');
+  }
+  $('normal-fire').onclick=()=>click(()=>setFire('normal'));
+  $('high-fire').onclick=()=>click(()=>setFire('high'));
+  $('pan-button').onclick=()=>click(panTap);
+  $('retry').onclick=fresh;
+  $('pause').onclick=()=>{tick();if(s.phase!=='end')$('settings').showModal()};
+  $('resume').onclick=()=>{$('settings').close();previous=performance.now()};
+  $('restart').onclick=fresh;
+  $('result').oncancel=e=>e.preventDefault();
+  $('language').onchange=()=>{
+    lang=langs.indexOf($('language').value);
+    write('lang',langs[lang]);noteUntil=0;textUI();paint();
+  };
+  $('sound').onclick=()=>{muted=!muted;write('muted',muted?'1':'0');textUI()};
+  document.addEventListener('visibilitychange',()=>{
+    previous=performance.now();
+    if(!inLobby && document.hidden && !['welcome','end'].includes(s.phase)){save(); if(!$('settings').open)$('settings').showModal()}
+  });
+  window.addEventListener('pagehide',()=>{if(!inLobby)save()});
+  textUI();
+  function restore(){
+    try{
+      const saved=JSON.parse(read('run'));
+      if(!saved?.id||!['pick','peek','mix','heat'].includes(saved.phase)||!(saved.t>=0&&saved.t<duration)
+        ||!saved.queue.length||saved.queue.length>4
+        ||saved.lastSeen?.length!==castSize||!saved.lastTaste
+        ||!saved.queue.every(c=>Number.isInteger(c.n)&&Number.isInteger(c.sprite)&&c.sprite>=0&&c.sprite<castSize&&dishes[c.d]?.variants[c.variant])
+        ||new Set(saved.queue.map(g=>g.sprite)).size!==saved.queue.length)return false;
+      if(!saved.speedVersion && saved.phase==='heat' && saved.heatAt!=null){
+        const oldSweep=[1.65,1.45,1.25][dishes[saved.queue.find(g=>g.n===saved.active).d].level];
+        const newSweep=oldSweep*.8;
+        saved.heatAt=saved.t-(saved.t-saved.heatAt)*newSweep/oldSweep;
+        if(saved.fire==='high')saved.burnAt=saved.t+(saved.burnAt-saved.t)*newSweep/oldSweep;
+        saved.unlock=Math.min(saved.unlock,saved.t);
+      }
+      saved.speedVersion=2;
+      if(!Number.isFinite(saved.stats.satisfaction))saved.stats.satisfaction=100;
+      s=saved;
+      if(s.phase!=='pick'&&!active())return false;
+      noteUntil=0;
+      $('queue').replaceChildren();
+      paint();
+      return true;
+    }catch{return false;}
+  }
+  function openLobby(){
+    if(!inLobby)save();
+    inLobby=true;
+    $('settings').close();
+    $('result').close();
+    const hasRun=!['welcome','end'].includes(s.phase);
+    lobby.open(ranking.board(),lang,hasRun,()=>{
+      lobby.close();
+      if(s.phase==='end')fresh();
+      previous=performance.now();
+      inLobby=false;
+    },choice=>{
+      if(!ranking.switchPlayer(choice))return false;
+      if(!restore())fresh();
+      openLobby();
+      return true;
+    },index=>{
+      lang=index;
+      write('lang',langs[lang]);
+      noteUntil=0;
+      textUI();
+      paint();
+      openLobby();
+    });
+  }
+  $('to-lobby').onclick=openLobby;
+  $('end-lobby').onclick=openLobby;
+  window.addEventListener('storage',event=>{
+    if(inLobby&&event.key?.startsWith(key+'rank:'))openLobby();
+  });
+  if(!restore())fresh();
+  openLobby();
+  requestAnimationFrame(animateNeedle);
+  setInterval(tick,40);
+})();
