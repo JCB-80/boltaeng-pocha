@@ -487,6 +487,7 @@
     return image;
   });
   function showPlate(id){
+    if(id>=plates.length){showFood(dishes[id].img);return;}
     const image=plateSheets[Math.floor(id/9)];
     const [x,y,w,h]=plates[id];
     const canvas=document.createElement('canvas');

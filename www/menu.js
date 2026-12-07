@@ -105,7 +105,38 @@
       order('flour salt onion squid shrimp flip', '짭짤한 반죽', 'Salted batter', '生地に塩を')),
     dish(2, ['불고기전골', 'Beef pot', '牛肉鍋'], '🍲', 280, 46,
       order('soup garlic cabbage mushroom onion beef', '연한 소고기', 'Tender beef', 'お肉は柔らかく'),
-      order('soup beef garlic cabbage mushroom onion', '진한 고기 국물', 'Rich beef broth', '濃い牛だし'))
+      order('soup beef garlic cabbage mushroom onion', '진한 고기 국물', 'Rich beef broth', '濃い牛だし')),
+
+    // 추가 다양화 요리 (18~26번)
+    dish(0, ['달걀후라이', 'Fried egg', '目玉焼き'], '🍳', 65, 35,
+      order('egg grill', '반숙 노른자', 'Runny yolk', '半熟卵'),
+      order('egg salt', '짭짤한 완숙', 'Salted yolk', '塩味しっかり')),
+    dish(0, ['매운어묵꼬치', 'Spicy oden', '辛おでん'], '🍢', 75, 35,
+      order('fish sauce', '칼칼한 양념', 'Spicy glaze', 'ピリ辛だれ'),
+      order('fish soup', '따끈한 국물', 'Warm broth', 'あたたかい出汁')),
+    dish(0, ['배추전', 'Cabbage jeon', '白菜チヂミ'], '🥬', 85, 36,
+      order('flour cabbage fry', '바삭한 가장자리', 'Crispy edge', 'カリッと端まで'),
+      order('cabbage flour salt', '담백한 맛', 'Light & savory', 'あっさり塩味')),
+
+    dish(1, ['매콤라볶이', 'Rabokki', 'ラッポッキ'], '🍜', 155, 38,
+      order('water noodle sauce rice', '꼬들꼬들 면발', 'Chewy noodles', 'コシのある麺'),
+      order('water rice sauce noodle', '쫀득한 떡', 'Chewy tteok', 'もちもちお餅')),
+    dish(1, ['버터갈릭새우', 'Garlic shrimp', 'ガーリックシュリンプ'], '🦐', 165, 39,
+      order('shrimp butter garlic grill', '고소한 버터향', 'Buttery aroma', 'バターの香り'),
+      order('shrimp garlic butter grill', '진한 마늘풍미', 'Rich garlic', '濃厚ガーリック')),
+    dish(1, ['마늘간장치킨', 'Garlic chicken', 'にんにくチキン'], '🍗', 170, 39,
+      order('chicken garlic fry honey', '달달한 꿀마늘', 'Sweet honey', '甘いにんにく'),
+      order('chicken fry garlic salt', '바삭한 마늘소금', 'Crispy garlic', 'カリッと塩味')),
+
+    dish(2, ['소고기볶음밥', 'Beef rice', '牛肉炒飯'], '🥩', 260, 44,
+      order('beef grain onion garlic stir', '불맛 가득', 'Smoky wok', '香ばしい炒め'),
+      order('beef garlic onion grain stir', '마늘 풍미', 'Garlic aroma', 'にんにく風味')),
+    dish(2, ['오징어볶음', 'Spicy squid', 'イカ炒め'], '🦑', 270, 45,
+      order('squid cabbage onion sauce stir', '매콤달콤 양념', 'Sweet & spicy', '甘辛だれ'),
+      order('squid sauce onion cabbage stir', '쫄깃한 오징어', 'Tender squid', 'ぷりぷりイカ')),
+    dish(2, ['통새우전골', 'Shrimp stew', 'えび鍋'], '🍲', 295, 47,
+      order('soup shrimp dumpling mushroom noodle cheese', '치즈 듬뿍', 'Extra cheese', 'チーズたっぷり'),
+      order('soup shrimp mushroom dumpling cheese noodle', '시원한 해물육수', 'Fresh seafood', '旨味だし'))
   ];
 
   window.pochaMenu = {items, dishes};
