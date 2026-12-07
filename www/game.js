@@ -84,10 +84,26 @@
   }
   function arrive() {
     const actors=shuffle(Array.from({length:castSize},(_,i)=>i)).filter(i=>!s.queue.some(g=>g.sprite===i));
-    // Progress slowly: 2 steps (first 4 served) -> 3 steps (4~7) -> 4 steps (8~12) -> 5~6 steps (13+)
-    const level=(s.stats.served<8||s.t<55)?0:(s.stats.served<13||s.t<115)?1:2;
-    const minSteps=s.stats.served<4?2:3;
-    const maxSteps=s.stats.served<4?2:3;
+    const tier = ranking.board().me.tier || 0;
+    // Match order difficulty to player's rank tier & served count
+    let level = 0;
+    let minSteps = 2;
+    let maxSteps = 3;
+    if (tier === 0) {
+      level = (s.stats.served < 8 || s.t < 55) ? 0 : (s.stats.served < 13 || s.t < 115) ? 1 : 2;
+      minSteps = s.stats.served < 4 ? 2 : 3;
+      maxSteps = s.stats.served < 4 ? 2 : 3;
+    } else if (tier === 1) {
+      level = s.stats.served < 5 ? 0 : (s.stats.served < 10 || s.t < 85) ? 1 : 2;
+      minSteps = 3;
+      maxSteps = 3;
+    } else if (tier === 2) {
+      level = s.stats.served < 3 ? 0 : (s.stats.served < 8 || s.t < 75) ? 1 : 2;
+      minSteps = 3;
+      maxSteps = 3;
+    } else {
+      level = s.stats.served < 4 ? 1 : 2;
+    }
     let pool=shuffle(dishes.map((_,i)=>i)).filter(i=>{
       if(dishes[i].level!==level||s.queue.some(g=>g.d===i))return false;
       if(level===0){
@@ -100,16 +116,15 @@
     const leastSeen=Math.min(...actors.map(a=>s.lastSeen[a]));
     const candidates=actors.filter(a=>s.lastSeen[a]===leastSeen);
     const newTaste=(a,id)=>a%dishes[id].variants.length!==s.lastTaste[id];
-    const d=s.next===1||s.next===3?0:s.next===2?1:
+    const d=(tier===0&&(s.next===1||s.next===3))?0:(tier===0&&s.next===2)?1:
       (safePool.find(id=>candidates.some(a=>newTaste(a,id)))??safePool[0]);
     const count=dishes[d].variants.length;
     const sprite=candidates.find(i=>newTaste(i,d))??actors.find(i=>newTaste(i,d))??candidates[0];
     s.lastSeen[sprite]=s.next;
     const variant=sprite%count;
     s.lastTaste[d]=variant;
-    const isBeginner = s.stats.served < 5;
+    const isBeginner = tier === 0 && s.stats.served < 5;
     const basePatience = isBeginner ? 55 : (level === 0 ? 50 : level === 1 ? 44 : 38);
-    const tier = ranking.board().me.tier || 0;
     const dynamicPatience = isBeginner ? 55 : Math.max(28, basePatience - tier * 2);
     const g={n:s.next++,d,sprite,variant,end:s.t+dynamicPatience,held:false,maxPatience:dynamicPatience};
     s.queue.push(g);
