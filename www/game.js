@@ -173,7 +173,6 @@
   function hitTarget(position){
     return position>=s.target && position<=s.target+levels[dish(active()).level].width;
   }
-  let lastServeAt=0;
   function serve(g, position){
     if(s.phase!=='heat'||s.t>=s.burnAt||s.t<s.unlock||guest(g.n)!==g)return;
     if(g!==active()){
@@ -215,7 +214,6 @@
     s.streak++;
     s.stats.combo=Math.max(s.streak,s.stats.combo);
     s.queue=s.queue.filter(x=>x!==g);
-    lastServeAt=performance.now();
     play(2);
     const reward=quick?say(' 팁 포함',' incl. tip',' チップ込'):'';
     const paid=extra?'+'+earned+'G · '+say('불맛','Sear','香ばしさ')+' +'+extra+'G':
@@ -226,7 +224,6 @@
   function choose(g, position) {
     if(!g) return;
     if(s.phase==='welcome'||s.phase==='pick'){
-      if(performance.now()-lastServeAt<380) return;
       if(s.active!==null) return;
       if(g.held)beginTiming(g);else startDish(g);
     }else if(s.phase==='heat') {
@@ -307,14 +304,13 @@
     tick();
     if(s.phase===phase&&s.active===owner)fn();
   }
-  // After a sale the queue moves underneath the finger. A browser may send
-  // the release click to the new guest, even though touch-down already served.
+  // After a tap/serve on pointerdown, suppress the synthetic click from the same gesture.
   let timedPointer=null;
   document.addEventListener('pointerdown',e=>{
     if(e.isPrimary)timedPointer=null;
   },true);
   document.addEventListener('click',e=>{
-    if(timedPointer!==null && (e.pointerId===timedPointer || e.detail>0)){
+    if(timedPointer!==null){
       timedPointer=null;
       e.stopImmediatePropagation();
       e.preventDefault();
@@ -350,7 +346,8 @@
           click(()=>{if(guest(g.n)===g)choose(g,position)});
         }
         node.onpointerdown=e=>{
-          if(!e.isPrimary||e.button!==0||s.phase!=='heat')return;
+          if(!e.isPrimary||e.button!==0)return;
+          if(!['welcome','pick','heat'].includes(s.phase))return;
           timedPointer=e.pointerId;
           tapGuest();
         };
