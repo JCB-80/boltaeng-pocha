@@ -17,19 +17,21 @@
   const say=(...names)=>names[lang];
   const {items, dishes} = window.pochaMenu;
   const levels = [
-    {name:['쉬움','Easy','初級'], width:28, sweep:1.32},
-    {name:['보통','Medium','中級'], width:22, sweep:1.16},
-    {name:['어려움','Hard','上級'], width:16, sweep:1}
+    {name:['쉬움','Easy','初級'], width:32, sweep:1.48},
+    {name:['보통','Medium','中級'], width:25, sweep:1.30},
+    {name:['어려움','Hard','上級'], width:19, sweep:1.14}
   ];
   const duration=180;
   let guestLimit=Math.min(6,Math.max(2,Number(read('guestLimit'))||4));
   let muted=read('muted')==='1';
-  const sounds=['pocha-01-ingredient-soft-select','pocha-02-three-tile-chain','pocha-03-serve-warm-plate']
-    .map(name=>new Audio('assets/audio/'+name+'.ogg'));
+  const sfxNames=['pocha-01-ingredient-soft-select','pocha-02-three-tile-chain','pocha-03-serve-warm-plate'];
+  const sounds=sfxNames.map(name=>new Audio('assets/audio/'+name+'.ogg'));
+  const sfxBuffers=[null,null,null];
+  let fxAudioCtx=null, sfxLoaded=false;
   const bgmLobby=new Audio('assets/audio/bgm_lobby.ogg');
   const bgmIngame=new Audio('assets/audio/bgm_ingame.ogg');
-  bgmLobby.loop=true; bgmLobby.volume=0.28;
-  bgmIngame.loop=true; bgmIngame.volume=0.28;
+  bgmLobby.loop=true; bgmLobby.volume=0.34;
+  bgmIngame.loop=true; bgmIngame.volume=0.38;
   function syncBgm(){
     if(muted||document.hidden){
       try{bgmLobby.pause();bgmIngame.pause();}catch{}
@@ -42,27 +44,116 @@
       if(target.paused)target.play().catch(()=>{});
     }catch{}
   }
-  document.addEventListener('pointerdown',()=>syncBgm(),{passive:true});
-  function vibrate(ms){
-    if(muted||document.hidden)return;
-    try{navigator.vibrate?.(ms);}catch{}
-  }
-  let fxAudioCtx=null;
-  function playShortTap(){
-    if(muted||document.hidden)return;
+  function ensureAudio(){
     try{
       if(!fxAudioCtx)fxAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
       if(fxAudioCtx.state==='suspended')fxAudioCtx.resume().catch(()=>{});
-      const t0=fxAudioCtx.currentTime;
-      const osc=fxAudioCtx.createOscillator(), g=fxAudioCtx.createGain();
-      osc.type='sine';
-      osc.frequency.setValueAtTime(720,t0);
-      osc.frequency.exponentialRampToValueAtTime(420,t0+0.035);
+      if(!sfxLoaded&&fxAudioCtx){
+        sfxLoaded=true;
+        sfxNames.forEach((name,idx)=>{
+          fetch('assets/audio/'+name+'.ogg')
+            .then(r=>r.arrayBuffer())
+            .then(buf=>fxAudioCtx.decodeAudioData(buf))
+            .then(dec=>{sfxBuffers[idx]=dec;})
+            .catch(()=>{});
+        });
+      }
+    }catch{}
+    return fxAudioCtx;
+  }
+  document.addEventListener('pointerdown',()=>{ensureAudio();syncBgm();},{passive:true});
+  function vibrate(pattern,kind='tap'){
+    if(document.hidden)return;
+    const ms=Array.isArray(pattern)?(pattern[0]||26):(Number(pattern)||20);
+    try{window.Capacitor?.Plugins?.DeviceAuth?.haptic?.({ms,kind})?.catch?.(()=>{});}catch{}
+    try{navigator.vibrate?.(pattern);}catch{}
+  }
+  function playShortTap(){
+    if(muted||document.hidden)return;
+    try{
+      const ctx=ensureAudio();
+      if(!ctx)return;
+      const t0=ctx.currentTime;
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.type='triangle';
+      osc.frequency.setValueAtTime(960,t0);
+      osc.frequency.exponentialRampToValueAtTime(480,t0+0.028);
       g.gain.setValueAtTime(0.0001,t0);
-      g.gain.linearRampToValueAtTime(0.055,t0+0.005);
-      g.gain.exponentialRampToValueAtTime(0.001,t0+0.04);
-      osc.connect(g);g.connect(fxAudioCtx.destination);
-      osc.start(t0);osc.stop(t0+0.045);
+      g.gain.linearRampToValueAtTime(0.13,t0+0.004);
+      g.gain.exponentialRampToValueAtTime(0.001,t0+0.032);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(t0);osc.stop(t0+0.035);
+    }catch{}
+  }
+  function playIngredientHit(stepIdx=0){
+    if(muted||document.hidden)return;
+    const semis=[0,2,4,5,7,9,12][Math.min(Math.max(0,stepIdx),6)];
+    const rate=Math.pow(2,semis/12);
+    const ctx=ensureAudio();
+    if(ctx&&sfxBuffers[0]){
+      try{
+        const src=ctx.createBufferSource(), g=ctx.createGain();
+        src.buffer=sfxBuffers[0];
+        src.playbackRate.value=rate;
+        g.gain.value=0.52;
+        src.connect(g);g.connect(ctx.destination);
+        src.start();
+      }catch{}
+    }else{
+      try{const a=sounds[0].cloneNode();a.volume=0.48;a.play().catch(()=>{});}catch{play(0);}
+    }
+    if(ctx){
+      try{
+        const t0=ctx.currentTime;
+        const osc1=ctx.createOscillator(), osc2=ctx.createOscillator(), g=ctx.createGain();
+        osc1.type='triangle';
+        osc1.frequency.setValueAtTime(520*rate,t0);
+        osc1.frequency.exponentialRampToValueAtTime(780*rate,t0+0.045);
+        osc2.type='sine';
+        osc2.frequency.setValueAtTime(1040*rate,t0);
+        g.gain.setValueAtTime(0.0001,t0);
+        g.gain.linearRampToValueAtTime(0.22,t0+0.006);
+        g.gain.exponentialRampToValueAtTime(0.001,t0+0.072);
+        osc1.connect(g);osc2.connect(g);g.connect(ctx.destination);
+        osc1.start(t0);osc2.start(t0);
+        osc1.stop(t0+0.078);osc2.stop(t0+0.078);
+      }catch{}
+    }
+  }
+  function playWrongTap(){
+    if(muted||document.hidden)return;
+    const ctx=ensureAudio();
+    if(!ctx)return;
+    try{
+      const t0=ctx.currentTime;
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.type='sawtooth';
+      osc.frequency.setValueAtTime(210,t0);
+      osc.frequency.exponentialRampToValueAtTime(118,t0+0.095);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.linearRampToValueAtTime(0.19,t0+0.008);
+      g.gain.exponentialRampToValueAtTime(0.001,t0+0.105);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(t0);osc.stop(t0+0.11);
+    }catch{}
+  }
+  function playPerfectChime(){
+    if(muted||document.hidden)return;
+    const ctx=ensureAudio();
+    if(!ctx)return;
+    try{
+      const freqs=[1046.5,1318.5,1567.98];
+      freqs.forEach((f,i)=>{
+        const t0=ctx.currentTime+i*0.032;
+        const osc=ctx.createOscillator(), g=ctx.createGain();
+        osc.type='sine';
+        osc.frequency.setValueAtTime(f,t0);
+        g.gain.setValueAtTime(0.0001,t0);
+        g.gain.linearRampToValueAtTime(0.12,t0+0.008);
+        g.gain.exponentialRampToValueAtTime(0.001,t0+0.16);
+        osc.connect(g);g.connect(ctx.destination);
+        osc.start(t0);osc.stop(t0+0.17);
+      });
     }catch{}
   }
   function spawnServeEffect(text, kind='perfect'){
@@ -76,7 +167,18 @@
   }
   function play(n) {
     if (muted || document.hidden) return;
-    const a=sounds[n]; a.currentTime=0; a.volume=.42;
+    const ctx=ensureAudio();
+    if(ctx&&sfxBuffers[n]){
+      try{
+        const src=ctx.createBufferSource(), g=ctx.createGain();
+        src.buffer=sfxBuffers[n];
+        g.gain.value=0.48;
+        src.connect(g);g.connect(ctx.destination);
+        src.start();
+        return;
+      }catch{}
+    }
+    const a=sounds[n]; a.currentTime=0; a.volume=.46;
     a.play().catch(()=>{});
   }
   const shuffle = values => {
@@ -87,12 +189,12 @@
     }
     return a;
   };
-  const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:2,
-    startTier:ranking.board().me.tier,t:0,phase:'welcome',queue:[],next:1,arrival:5,active:null,
+  const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:3,
+    startTier:ranking.board().me.tier,t:0,phase:'welcome',queue:[],next:1,arrival:7,active:null,
     lastSeen:Array(castSize).fill(0),lastTaste:{},streak:0,
     fire:'normal',
     stats:{served:0,combo:0,satisfaction:100,complaint:0,income:0,coins:0,extra:0,wrong:0,mistake:0,miss:0,burn:0,leave:0}});
-  let s=blank(), previous=performance.now(), savedSecond=-1;
+  let s=blank(), previous=performance.now(), savedSecond=-1, tutHeatElapsed=0;
   let noteUntil=0, displayedPosition=0;
   const guest=id=>s.queue.find(c=>c.n===id);
   const active=()=>guest(s.active);
@@ -103,7 +205,7 @@
   const charTip=g=>canSear(g)&&g.variant===1?Math.round(dish(g).price*.5):0;
   const left=g=>Math.ceil(Math.max(0,g.end-s.t));
   const urgent=()=>s.queue.reduce((a,b)=>!a || a.end>b.end?b:a,null);
-  const rush=()=>(s.t>=45 && s.t<75)||(s.t>=120 && s.t<150);
+  const rush=()=>(s.t>=75 && s.t<100)||(s.t>=135 && s.t<160);
   const tag=n=>'#'+n;
   const put=(node,value)=>{if(node.textContent!==String(value))node.textContent=value;};
   const visible=(id,on)=>{$(id).hidden=!on;};
@@ -126,24 +228,46 @@
   function arrive() {
     const actors=shuffle(Array.from({length:castSize},(_,i)=>i)).filter(i=>!s.queue.some(g=>g.sprite===i));
     const tier = ranking.board().me.tier || 0;
-    // Match order difficulty to player's rank tier & served count
+    // Match order difficulty to player's rank tier & served count (gentler ramp)
     let level = 0;
     let minSteps = 2;
     let maxSteps = 3;
     if (tier === 0) {
-      level = (s.stats.served < 8 || s.t < 55) ? 0 : (s.stats.served < 13 || s.t < 115) ? 1 : 2;
-      minSteps = s.stats.served < 4 ? 2 : 3;
-      maxSteps = s.stats.served < 4 ? 2 : 3;
+      if (s.stats.served < 6) {
+        level = 0; minSteps = 2; maxSteps = 2;
+      } else if (s.stats.served < 12 || s.t < 85) {
+        level = 0; minSteps = 2; maxSteps = 3;
+      } else if (s.stats.served < 18 || s.t < 140) {
+        level = 1;
+      } else {
+        level = 2;
+      }
     } else if (tier === 1) {
-      level = s.stats.served < 5 ? 0 : (s.stats.served < 10 || s.t < 85) ? 1 : 2;
-      minSteps = 3;
-      maxSteps = 3;
+      if (s.stats.served < 3) {
+        level = 0; minSteps = 2; maxSteps = 2;
+      } else if (s.stats.served < 9 || s.t < 70) {
+        level = 0; minSteps = 2; maxSteps = 3;
+      } else if (s.stats.served < 15 || s.t < 125) {
+        level = 1;
+      } else {
+        level = 2;
+      }
     } else if (tier === 2) {
-      level = s.stats.served < 3 ? 0 : (s.stats.served < 8 || s.t < 75) ? 1 : 2;
-      minSteps = 3;
-      maxSteps = 3;
+      if (s.stats.served < 6 || s.t < 55) {
+        level = 0; minSteps = 2; maxSteps = 3;
+      } else if (s.stats.served < 13 || s.t < 115) {
+        level = 1;
+      } else {
+        level = 2;
+      }
     } else {
-      level = s.stats.served < 4 ? 1 : 2;
+      if (s.stats.served < 4 || s.t < 40) {
+        level = 0; minSteps = 3; maxSteps = 3;
+      } else if (s.stats.served < 10 || s.t < 95) {
+        level = 1;
+      } else {
+        level = 2;
+      }
     }
     let pool=shuffle(dishes.map((_,i)=>i)).filter(i=>{
       if(dishes[i].level!==level||s.queue.some(g=>g.d===i))return false;
@@ -164,9 +288,9 @@
     s.lastSeen[sprite]=s.next;
     const variant=sprite%count;
     s.lastTaste[d]=variant;
-    const isBeginner = tier === 0 && s.stats.served < 5;
-    const basePatience = isBeginner ? 55 : (level === 0 ? 50 : level === 1 ? 44 : 38);
-    const dynamicPatience = isBeginner ? 55 : Math.max(28, basePatience - tier * 2);
+    const isBeginner = tier === 0 && s.stats.served < 7;
+    const basePatience = isBeginner ? 62 : (level === 0 ? 56 : level === 1 ? 50 : 44);
+    const dynamicPatience = isBeginner ? 62 : Math.max(35, Math.round(basePatience - Math.min(6, tier * 1.5)));
     const g={n:s.next++,d,sprite,variant,end:s.t+dynamicPatience,held:false,maxPatience:dynamicPatience};
     s.queue.push(g);
     if(s.phase!=='welcome' && noteUntil<=s.t)
@@ -205,14 +329,16 @@
   }
   function peek(firstOrder=false){
     const rec=recipe(active()).steps;
-    s.peekUntil=s.t+(firstOrder?4:1.5+rec.length*.5)+(canSear(active())?1:0);
+    const previewSec=(firstOrder||s.stats.served<3)?4.5:(2.2+rec.length*.62);
+    s.peekUntil=s.t+previewSec+(canSear(active())?1.1:0);
     enter('peek');
   }
   function addItem(id) {
     const g=active(), d=recipe(g);
     if(id!==d.steps[s.step]){
       g.end-=2; s.stats.mistake++;
-      vibrate([26,20,26]);
+      vibrate([26,22,32],'error');
+      playWrongTap();
       react(g,'😖');
       const reason=d.steps.includes(id)?say('순서 실수','Wrong step','順番違い'):say('재료 실수','Wrong item','材料違い');
       notice('bad',reason+say(' · 대기 −2초',' · wait −2s',' · 待ち −2秒'));
@@ -220,8 +346,9 @@
       paint();save();
       return;
     }
+    const hitIdx=s.step;
     s.step++;
-    play(0);
+    playIngredientHit(hitIdx);
     if(s.step<d.steps.length) {paint();save();return;}
     beginTiming(g);
   }
@@ -230,9 +357,10 @@
     s.active=g.n;
     s.heatAt=s.t;
     s.unlock=s.t;
+    tutHeatElapsed=0;
     s.target=30+Math.floor(Math.random()*41)-level.width/2;
-    const grace=s.stats.served===0?10:8;
-    s.burnAt=s.t+(s.fire==='high'?2*level.sweep:grace);
+    const grace=s.stats.served<3?12:10;
+    s.burnAt=s.t+(s.fire==='high'?2.15*level.sweep:grace);
     noteUntil=0;
     play(1);
     enter('heat');
@@ -241,7 +369,8 @@
     return position>=s.target && position<=s.target+levels[dish(active()).level].width;
   }
   function serve(g, position){
-    if(s.phase!=='heat'||s.t>=s.burnAt||s.t<s.unlock||guest(g.n)!==g)return;
+    const tutOn=!!window.pochaTutorial?.isActive?.();
+    if(s.phase!=='heat'||(!tutOn&&s.t>=s.burnAt)||s.t<s.unlock||guest(g.n)!==g)return;
     if(g!==active()){
       s.stats.wrong++;
       react(g,'❓');
@@ -251,7 +380,8 @@
     }
     if(!hitTarget(position)){
       s.stats.miss++;
-      vibrate([25,20,25]);
+      vibrate([26,22,32],'error');
+      playWrongTap();
       spawnServeEffect('💨 MISS!','miss');
       react(g,'😣');
       const penalty=Math.min(5,s.stats.satisfaction);
@@ -287,9 +417,10 @@
     s.streak++;
     s.stats.combo=Math.max(s.streak,s.stats.combo);
     s.queue=s.queue.filter(x=>x!==g);
-    vibrate(isPerfect?[22,18,36]:22);
+    vibrate(isPerfect?34:24,'success');
     spawnServeEffect(isPerfect?'✨ PERFECT! ✨':'🔥 GREAT!', isPerfect?'perfect':'great');
     play(2);
+    if(isPerfect)playPerfectChime();
     const reward=quick?say(' 팁 포함',' incl. tip',' チップ込'):'';
     const paid=extra?'+'+earned+'G · '+say('불맛','Sear','香ばしさ')+' +'+extra+'G':
       '+₩'+amount.toLocaleString(langs[lang])+' · +'+earned+'G'+reward;
@@ -364,11 +495,20 @@
     const now=performance.now(), dt=(now-previous)/1000;
     previous=now;
     if(inLobby||document.hidden||$('settings').open||['welcome','end'].includes(s.phase))return;
+    if(window.pochaTutorial?.isActive?.()){
+      if(s.phase==='heat'){
+        tutHeatElapsed+=dt;
+        drawNeedle(s.heatAt+tutHeatElapsed);
+      }
+      return;
+    }
     s.t=Math.min(duration,s.t+dt);
     if(s.t>=duration-1e-7){s.t=duration; end();return;}
     expireGuests();
     if(s.t>=s.arrival){
-      s.arrival=s.t+(rush()?(s.queue.length>=guestLimit?1.5:s.queue.length>=3?3:5):8);
+      const normalGap=s.t<45?10.5:9;
+      const rushGap=s.queue.length>=guestLimit?3:s.queue.length>=3?4.8:6.2;
+      s.arrival=s.t+(rush()?rushGap:normalGap);
       if(s.queue.length<guestLimit){
         arrive();
         if(s.phase==='pick')paint();else drawLine();
@@ -489,20 +629,21 @@
       $('notice').dataset.kind='info';
       put($('notice'),rush()?say('손님 몰리는 시간','Busy hour','混雑中'):'');
     }
-    if(s.phase==='heat')drawNeedle(s.t);
+    if(s.phase==='heat')drawNeedle(window.pochaTutorial?.isActive?.()?(s.heatAt+tutHeatElapsed):s.t);
   }
   function drawNeedle(time){
     const level=levels[dish(active()).level];
+    const tutOn=!!window.pochaTutorial?.isActive?.();
     const leg=((time-s.heatAt)/level.sweep)%2;
     displayedPosition=100*(leg<=1?leg:2-leg);
     const track=$('heat-track');
     track.style.setProperty('--position',displayedPosition+'%');
-    const onTarget=hitTarget(displayedPosition)&&time>=s.unlock&&time<s.burnAt&&time<active().end;
+    const onTarget=hitTarget(displayedPosition)&&time>=s.unlock&&(tutOn||(time<s.burnAt&&time<active().end));
     $('app').dataset.heat=onTarget?'good':'raw';
     const distance=leg<=1?s.target-displayedPosition:displayedPosition-(s.target+level.width);
     const secondsToTarget=distance*level.sweep/100;
     const approaching=distance>0&&secondsToTarget<=.25&&time>=s.unlock&&
-      time+secondsToTarget<s.burnAt&&time+secondsToTarget<active().end;
+      (tutOn||(time+secondsToTarget<s.burnAt&&time+secondsToTarget<active().end));
     for(const node of $('queue').children){
       const cue=node.querySelector('.guest-cue');
       const selected=Number(node.dataset.num)===s.active;
@@ -511,13 +652,18 @@
       put(cue,state==='now'?say('지금!','Now!','今！'):
         state==='soon'?say('곧!','Soon!','もうすぐ！'):'');
     }
-    const seconds=Math.max(0,s.burnAt-time).toFixed(1);
-    put($('pan-title'),(s.fire==='high'?'🔥 ':'')+say('타기까지','Burns in','焦げるまで')
-      +' · '+seconds+say('초','s','秒'));
+    if(tutOn){
+      put($('pan-title'),say('초록 구간에 들어왔을 때 터치!','Tap when inside the green zone!','緑ゾーンに入ったらタップ！'));
+    }else{
+      const seconds=Math.max(0,s.burnAt-time).toFixed(1);
+      put($('pan-title'),(s.fire==='high'?'🔥 ':'')+say('타기까지','Burns in','焦げるまで')
+        +' · '+seconds+say('초','s','秒'));
+    }
   }
   function animateNeedle(){
     if(s.phase==='heat'&&!inLobby&&!document.hidden&&!$('settings').open){
-      drawNeedle(s.t+(performance.now()-previous)/1000);
+      const base=window.pochaTutorial?.isActive?.()?(s.heatAt+tutHeatElapsed):s.t;
+      drawNeedle(base+(performance.now()-previous)/1000);
     }
     requestAnimationFrame(animateNeedle);
   }
@@ -633,7 +779,7 @@
           button.className='ingredient';button.type='button';
           fillItem(button,id);
           button.onpointerdown=()=>{
-            vibrate(12);
+            vibrate(20,'tap');
             playShortTap();
           };
           button.onclick=()=>click(()=>{if(s.phase==='mix'&&s.options.includes(id))addItem(id)});
@@ -650,6 +796,13 @@
     }
     put($('pan-title'),title);put($('prompt'),prompt);put($('pan-button'),action);
     drawLine();
+    window.pochaTutorial?.sync?.({
+      phase:s.phase,
+      step:s.step,
+      expectedItem:g&&order?order.steps[s.step]:null,
+      served:s.stats.served,
+      lang
+    });
   }
   const words={
     satisfaction:['고객 만족도','Customer satisfaction','お客さま満足度'],
@@ -677,6 +830,7 @@
     for(const node of document.querySelectorAll('[data-i18n]'))put(node,translate(node.dataset.i18n));
     $('language').value=langs[lang];
     if($('guest-limit'))$('guest-limit').value=String(guestLimit);
+    if($('replay-tutorial'))put($('replay-tutorial'),say('📖 튜토리얼 다시 보기','📖 Replay tutorial','📖 チュートリアル'));
     put($('sound'),muted?say('소리 꺼짐','Sound off','サウンド オフ'):say('소리 켜짐','Sound on','サウンド オン'));
     put($('result-title'),say('오늘 밤 영수증','Tonight’s receipt','今夜のレシート'));
     put($('help-text'),say(
@@ -726,6 +880,16 @@
     };
   }
   $('sound').onclick=()=>{muted=!muted;write('muted',muted?'1':'0');textUI();syncBgm();};
+  if($('replay-tutorial')){
+    $('replay-tutorial').onclick=()=>{
+      $('settings').close();
+      fresh();
+      previous=performance.now();
+      inLobby=false;
+      syncBgm();
+      window.pochaTutorial?.start(lang,true,s.stats.served);
+    };
+  }
   document.addEventListener('visibilitychange',()=>{
     previous=performance.now();
     syncBgm();
@@ -748,7 +912,7 @@
         if(saved.fire==='high')saved.burnAt=saved.t+(saved.burnAt-saved.t)*newSweep/oldSweep;
         saved.unlock=Math.min(saved.unlock,saved.t);
       }
-      saved.speedVersion=2;
+      saved.speedVersion=3;
       if(!Number.isFinite(saved.stats.satisfaction))saved.stats.satisfaction=100;
       s=saved;
       if(s.phase!=='pick'&&!active())return false;
@@ -771,6 +935,11 @@
       previous=performance.now();
       inLobby=false;
       syncBgm();
+      if(!window.pochaTutorial?.isDone?.()){
+        if(s.phase!=='welcome')fresh();
+        previous=performance.now();
+        window.pochaTutorial?.start(lang,true,s.stats.served);
+      }
     },choice=>{
       if(!ranking.switchPlayer(choice))return false;
       if(!restore())fresh();
@@ -783,6 +952,13 @@
       textUI();
       paint();
       openLobby();
+    },()=>{
+      lobby.close();
+      fresh();
+      previous=performance.now();
+      inLobby=false;
+      syncBgm();
+      window.pochaTutorial?.start(lang,true,s.stats.served);
     });
   }
   $('to-lobby').onclick=openLobby;

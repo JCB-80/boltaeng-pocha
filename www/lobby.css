@@ -235,6 +235,15 @@
   font-size: .9rem;
   border: 1px solid #986459;
 }
+#lobby .lobby-tutorial-btn {
+  flex-shrink: 0;
+  padding-inline: 10px;
+  color: var(--honey);
+  background: #422b3e;
+  font-size: .88rem;
+  border: 1px solid #8a6486;
+  border-radius: 12px;
+}
 #lobby .lobby-play {
   flex: 1;
   color: #fffaf1;

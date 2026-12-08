@@ -7,7 +7,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
+import android.webkit.WebView;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -210,5 +216,63 @@ public class DeviceAuthPlugin extends Plugin {
         ret.put("maskedAccount", masked);
         ret.put("fromDevice", fromDevice);
         return ret;
+    }
+
+    @PluginMethod
+    public void haptic(PluginCall call) {
+        int ms = Math.max(15, Math.min(200, call.getInt("ms", 20)));
+        String kind = call.getString("kind", "tap");
+        if (kind == null) kind = "tap";
+
+        Context ctx = getContext();
+        try {
+            Vibrator vibrator = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager vm = (VibratorManager) ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                if (vm != null) vibrator = vm.getDefaultVibrator();
+            } else {
+                vibrator = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+            }
+
+            if (vibrator != null && vibrator.hasVibrator()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    VibrationEffect effect;
+                    if ("error".equals(kind)) {
+                        effect = VibrationEffect.createWaveform(new long[] { 0, 26, 22, 32 }, -1);
+                    } else if ("success".equals(kind)) {
+                        effect = VibrationEffect.createOneShot(32, 230);
+                    } else {
+                        effect = VibrationEffect.createOneShot(ms, 195);
+                    }
+                    vibrator.vibrate(effect);
+                } else {
+                    vibrator.vibrate(ms);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        try {
+            Activity act = getActivity();
+            if (act != null) {
+                act.runOnUiThread(() -> {
+                    try {
+                        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                        if (webView != null) {
+                            webView.performHapticFeedback(
+                                HapticFeedbackConstants.KEYBOARD_TAP,
+                                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                            );
+                        }
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+        } catch (Exception ignored) {
+        }
+
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        call.resolve(ret);
     }
 }

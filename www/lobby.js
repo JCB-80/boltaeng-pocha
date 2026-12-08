@@ -43,6 +43,7 @@
     </div>
     <div class="lobby-actions">
       <button type="button" class="lobby-switch-account-btn">👤 계정</button>
+      <button type="button" class="lobby-tutorial-btn">📖 튜토리얼</button>
       <select class="lobby-language">
         <option value="0">한국어</option><option value="1">English</option><option value="2">日本語</option>
       </select>
@@ -58,7 +59,7 @@
   const language = get('.lobby-language');
   let player;
 
-  function open(board, lang, hasRun, onPlay, onSwitch, onLanguage) {
+  function open(board, lang, hasRun, onPlay, onSwitch, onLanguage, onTutorial) {
     const {me, tiers, rows, profiles, storageOK} = board;
     const t = (...values) => values[lang];
     const money = n => '₩' + n.toLocaleString('en-US');
@@ -151,6 +152,11 @@
     language.onchange = () => onLanguage(Number(language.value));
     text('.lobby-play', hasRun ? t('계속하기','Resume','再開') : t('영업 시작','Open stall','営業開始'));
     get('.lobby-play').onclick = onPlay;
+    const tutBtn = get('.lobby-tutorial-btn');
+    if (tutBtn) {
+      tutBtn.textContent = t('📖 튜토리얼', '📖 Tutorial', '📖 遊び方');
+      tutBtn.onclick = () => { if (typeof onTutorial === 'function') onTutorial(); };
+    }
     get('.remove-ads-btn').onclick = () => window.pochaAuth?.purchaseRemoveAds();
     get('.lobby-switch-account-btn').onclick = () => {
       dialog.close();
