@@ -44,7 +44,14 @@
         }
       });
       AdMob.addListener?.('bannerAdLoaded', () => {
-        elSlot?.classList.add('native-active');
+        if (!noAds) {
+          const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ad-banner-height')) || 0;
+          if (cur <= 0) document.documentElement.style.setProperty('--ad-banner-height', '54px');
+          elSlot?.classList.add('native-active');
+        }
+      });
+      AdMob.addListener?.('bannerAdFailedToLoad', () => {
+        document.documentElement.style.setProperty('--ad-banner-height', '0px');
       });
       await AdMob.showBanner({
         adId: ADMOB_BANNER_ID,

@@ -226,6 +226,14 @@
 
   function positionSpotlight() {
     if (!active || !overlay) return;
+    const modalOpen = Boolean(
+      document.getElementById('settings')?.open ||
+      document.getElementById('result')?.open ||
+      document.getElementById('lobby')?.open ||
+      document.getElementById('auth-dialog')?.open
+    );
+    overlay.style.visibility = modalOpen ? 'hidden' : 'visible';
+    if (modalOpen) return;
     const target = findTarget();
     if (!target || stepIdx === 5) {
       spotlight.hidden = true;
@@ -315,6 +323,12 @@
     if (overlay) overlay.hidden = true;
   }
 
+  function cancel() {
+    active = false;
+    cancelAnimationFrame(rafId);
+    if (overlay) overlay.hidden = true;
+  }
+
   function sync(state) {
     if (!state) return;
     if (typeof state.lang === 'number' && state.lang >= 0 && state.lang < copy.length) {
@@ -323,7 +337,10 @@
     if (!active) return;
     expectedItemId = state.expectedItem || null;
 
-    if (stepIdx === 1 && state.phase === 'peek') {
+    if (stepIdx >= 2 && stepIdx <= 4 && (state.phase === 'welcome' || state.phase === 'pick') && state.served <= baseServed) {
+      stepIdx = 1;
+      renderStep();
+    } else if (stepIdx === 1 && state.phase === 'peek') {
       stepIdx = 2;
       renderStep();
     } else if (stepIdx === 2 && state.phase === 'mix') {
@@ -345,6 +362,7 @@
     isDone,
     start,
     finish,
+    cancel,
     sync,
   };
 })();

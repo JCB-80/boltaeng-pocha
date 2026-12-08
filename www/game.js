@@ -17,9 +17,9 @@
   const say=(...names)=>names[lang];
   const {items, dishes} = window.pochaMenu;
   const levels = [
-    {name:['쉬움','Easy','初級'], width:32, sweep:1.48},
-    {name:['보통','Medium','中級'], width:25, sweep:1.30},
-    {name:['어려움','Hard','上級'], width:19, sweep:1.14}
+    {name:['쉬움','Easy','初級'], width:32, sweep:1.23},
+    {name:['보통','Medium','中級'], width:25, sweep:1.08},
+    {name:['어려움','Hard','上級'], width:19, sweep:0.95}
   ];
   const duration=180;
   let guestLimit=Math.min(6,Math.max(2,Number(read('guestLimit'))||4));
@@ -189,7 +189,7 @@
     }
     return a;
   };
-  const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:3,
+  const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:4,
     startTier:ranking.board().me.tier,t:0,phase:'welcome',queue:[],next:1,arrival:7,active:null,
     lastSeen:Array(castSize).fill(0),lastTaste:{},streak:0,
     fire:'normal',
@@ -893,6 +893,9 @@
   document.addEventListener('visibilitychange',()=>{
     previous=performance.now();
     syncBgm();
+    if(document.hidden && fxAudioCtx && fxAudioCtx.state==='running'){
+      fxAudioCtx.suspend().catch(()=>{});
+    }
     if(!inLobby && document.hidden && !['welcome','end'].includes(s.phase)){save(); if(!$('settings').open)$('settings').showModal()}
   });
   window.addEventListener('pagehide',()=>{if(!inLobby)save()});
@@ -905,14 +908,15 @@
         ||saved.lastSeen?.length!==castSize||!saved.lastTaste
         ||!saved.queue.every(c=>Number.isInteger(c.n)&&Number.isInteger(c.sprite)&&c.sprite>=0&&c.sprite<castSize&&dishes[c.d]?.variants[c.variant])
         ||new Set(saved.queue.map(g=>g.sprite)).size!==saved.queue.length)return false;
-      if(!saved.speedVersion && saved.phase==='heat' && saved.heatAt!=null){
-        const oldSweep=[1.65,1.45,1.25][dishes[saved.queue.find(g=>g.n===saved.active).d].level];
-        const newSweep=oldSweep*.8;
+      if(saved.speedVersion!==4 && saved.phase==='heat' && saved.heatAt!=null){
+        const dishLv=dishes[saved.queue.find(g=>g.n===saved.active)?.d]?.level??0;
+        const prevTable=saved.speedVersion===3?[1.48,1.30,1.14]:saved.speedVersion===2?[1.32,1.16,1.00]:[1.65,1.45,1.25];
+        const oldSweep=prevTable[dishLv], newSweep=levels[dishLv].sweep;
         saved.heatAt=saved.t-(saved.t-saved.heatAt)*newSweep/oldSweep;
         if(saved.fire==='high')saved.burnAt=saved.t+(saved.burnAt-saved.t)*newSweep/oldSweep;
         saved.unlock=Math.min(saved.unlock,saved.t);
       }
-      saved.speedVersion=3;
+      saved.speedVersion=4;
       if(!Number.isFinite(saved.stats.satisfaction))saved.stats.satisfaction=100;
       s=saved;
       if(s.phase!=='pick'&&!active())return false;
@@ -925,6 +929,7 @@
   function openLobby(){
     if(!inLobby)save();
     inLobby=true;
+    window.pochaTutorial?.cancel?.();
     syncBgm();
     $('settings').close();
     $('result').close();

@@ -236,13 +236,14 @@ public class DeviceAuthPlugin extends Plugin {
 
             if (vibrator != null && vibrator.hasVibrator()) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    boolean hasAmp = vibrator.hasAmplitudeControl();
                     VibrationEffect effect;
                     if ("error".equals(kind)) {
                         effect = VibrationEffect.createWaveform(new long[] { 0, 26, 22, 32 }, -1);
                     } else if ("success".equals(kind)) {
-                        effect = VibrationEffect.createOneShot(32, 230);
+                        effect = VibrationEffect.createOneShot(32, hasAmp ? 230 : VibrationEffect.DEFAULT_AMPLITUDE);
                     } else {
-                        effect = VibrationEffect.createOneShot(ms, 195);
+                        effect = VibrationEffect.createOneShot(ms, hasAmp ? 195 : VibrationEffect.DEFAULT_AMPLITUDE);
                     }
                     vibrator.vibrate(effect);
                 } else {
