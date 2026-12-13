@@ -254,6 +254,12 @@
   white-space: nowrap;
   font-size: 1.14rem;
 }
+@container lobby (max-width: 26rem) {
+  /* On 360px phones the account / tutorial / language row plus the play label
+     overflowed, cutting "Open stall" at the screen edge. Give the play button
+     its own full-width row instead. */
+  #lobby .lobby-play { flex: 1 0 100%; }
+}
 @container lobby (max-width: 15rem) {
   #lobby .lobby-language { width: 100%; }
   .lobby-stats > div:last-child { margin: 0; text-align: left; }

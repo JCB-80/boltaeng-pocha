@@ -9,15 +9,22 @@
     '치즈볼탱', '군만두달인', '야시장대장', '순대마스터',
   ];
 
-  const PROVIDER_BADGE = {
-    google: '🔵 Google 계정 연결됨',
-    kakao: '💬 카카오 계정 연결됨',
-    apple: '🍎 Apple 계정 연결됨',
-    guest: '🎮 게스트 모드',
-  };
-
   let noAds = false;
   try { noAds = localStorage.getItem(NO_ADS_KEY) === '1'; } catch {}
+
+  // The add-on is sold from the lobby and the pause menu, so its label follows
+  // the language the game saved (`pocha-guest-cue-v1:lang`).
+  const REMOVE_ADS_TEXT = [
+    ['🚫 배너 광고 제거 (₩2,900)', '🚫 배너 광고 제거됨 ✓'],
+    ['🚫 Remove banner ads (₩2,900)', '🚫 Banner ads removed ✓'],
+    ['🚫 バナー広告を削除（₩2,900）', '🚫 バナー広告を削除済み ✓'],
+  ];
+  function langIndex() {
+    try {
+      const saved = localStorage.getItem('pocha-guest-cue-v1:lang');
+      return saved === 'en-US' ? 1 : saved === 'ja-JP' ? 2 : 0;
+    } catch { return 0; }
+  }
 
   const elSlot = document.getElementById('ad-banner-slot');
 
@@ -26,7 +33,7 @@
     if (elSlot) elSlot.hidden = noAds;
     document.querySelectorAll('.remove-ads-btn').forEach((btn) => {
       btn.classList.toggle('owned', noAds);
-      btn.textContent = noAds ? '🚫 배너 광고 제거됨 ✓' : '🚫 배너 광고 제거 (₩2,900)';
+      btn.textContent = REMOVE_ADS_TEXT[langIndex()][noAds ? 1 : 0];
       btn.disabled = noAds;
     });
   }
@@ -66,7 +73,7 @@
 
   async function purchaseRemoveAds() {
     if (noAds) return true;
-    const ok = window.confirm('하단 배너 광고를 영구 제거할까요?\n상품명: 배너 광고 제거 (₩2,900)');
+    const ok = window.confirm(txt().confirmAds);
     if (!ok) return false;
     noAds = true;
     try { localStorage.setItem(NO_ADS_KEY, '1'); } catch {}
@@ -86,29 +93,29 @@
   dialog.oncancel = (e) => e.preventDefault();
   dialog.innerHTML = `
     <div class="auth-box" id="auth-step-login">
-      <div class="auth-badge">🍢 볼탱이 철판 포차</div>
-      <h1 class="auth-title">볼탱이 철판 포차</h1>
-      <p class="auth-sub">핸드폰에 사용 중인 계정으로<br>아이디·비번 입력 없이 1초 로그인하세요!</p>
-      <div id="auth-device-hint" class="auth-hint">📱 사용 중인 계정 확인 중...</div>
+      <div class="auth-badge"></div>
+      <h1 class="auth-title"></h1>
+      <p class="auth-sub"></p>
+      <div id="auth-device-hint" class="auth-hint"></div>
       <div class="auth-btns">
-        <button type="button" class="auth-btn google" data-provider="google">🔵 Google로 1초 로그인</button>
-        <button type="button" class="auth-btn kakao" data-provider="kakao">💬 카카오로 1초 로그인</button>
-        <button type="button" class="auth-btn apple" data-provider="apple">🍎 Apple로 1초 로그인</button>
-        <button type="button" class="auth-btn guest" data-provider="guest">🎮 게스트로 바로 시작</button>
+        <button type="button" class="auth-btn google" data-provider="google"></button>
+        <button type="button" class="auth-btn kakao" data-provider="kakao"></button>
+        <button type="button" class="auth-btn apple" data-provider="apple"></button>
+        <button type="button" class="auth-btn guest-mode" data-provider="guest"></button>
       </div>
     </div>
     <div class="auth-box" id="auth-step-nick" hidden>
-      <div class="auth-badge">🏷️ 랭킹 닉네임 만들기</div>
-      <h1 class="auth-title">닉네임 설정</h1>
-      <div id="auth-account-pill" class="auth-hint">🔵 Google 계정 연결됨</div>
-      <p class="auth-sub">랭킹에 기록될 나만의 닉네임을 정해주세요.<br>(1~12자, 글자·숫자 포함)</p>
+      <div class="auth-badge"></div>
+      <h1 class="auth-title"></h1>
+      <div id="auth-account-pill" class="auth-hint"></div>
+      <p class="auth-sub"></p>
       <div class="auth-nick-row">
-        <input id="auth-nick-input" type="text" maxlength="12" autocomplete="off" placeholder="닉네임 입력" />
-        <button id="auth-nick-dice" class="auth-dice-btn" type="button" title="랜덤 닉네임">🎲</button>
+        <input id="auth-nick-input" type="text" maxlength="12" autocomplete="off" />
+        <button id="auth-nick-dice" class="auth-dice-btn" type="button">🎲</button>
       </div>
-      <p id="auth-nick-error" class="auth-err" hidden>1~12자의 유효한 닉네임을 입력해 주세요.</p>
-      <button id="auth-nick-submit" class="auth-confirm-btn" type="button">✅ 이 닉네임으로 시작하기</button>
-      <button id="auth-nick-back" class="auth-back-btn" type="button">← 다른 계정으로 로그인</button>
+      <p id="auth-nick-error" class="auth-err" hidden></p>
+      <button id="auth-nick-submit" class="auth-confirm-btn" type="button"></button>
+      <button id="auth-nick-back" class="auth-back-btn" type="button"></button>
     </div>
   `;
   document.body.append(dialog);
@@ -120,26 +127,108 @@
   const elInput = dialog.querySelector('#auth-nick-input');
   const elErr = dialog.querySelector('#auth-nick-error');
 
+  // The dialog is the very first screen, so it follows the same language as the
+  // game instead of staying Korean-only for English and Japanese players.
+  const AUTH_TEXT = [
+    {
+      badge: '🍢 볼탱이 철판 포차', title: '볼탱이 철판 포차',
+      sub: '핸드폰에 사용 중인 계정으로<br>아이디·비번 입력 없이 1초 로그인하세요!',
+      hintChecking: '📱 사용 중인 계정 확인 중...',
+      hintWeb: '✨ 아이디·비번 없이 1초 간편 로그인',
+      hintFound: x => `📱 사용 중인 ${x} 계정 감지됨 — 누르면 바로 로그인!`,
+      hintSoft: '✨ 아이디·비번 없이 원터치 로그인',
+      providers: { google: '🔵 Google로 1초 로그인', kakao: '💬 카카오로 1초 로그인',
+                   apple: '🍎 Apple로 1초 로그인', guest: '🎮 게스트로 바로 시작' },
+      nickBadge: '🏷️ 랭킹 닉네임 만들기', nickTitle: '닉네임 설정',
+      nickSub: '랭킹에 기록될 나만의 닉네임을 정해주세요.<br>(1~12자, 글자·숫자 포함)',
+      placeholder: '닉네임 입력', dice: '랜덤 닉네임',
+      error: '1~12자의 유효한 닉네임을 입력해 주세요.',
+      confirm: '✅ 이 닉네임으로 시작하기', back: '← 다른 계정으로 로그인',
+      badgeOf: { google: '🔵 Google 계정 연결됨', kakao: '💬 카카오 계정 연결됨',
+                 apple: '🍎 Apple 계정 연결됨', guest: '🎮 게스트 모드' },
+      confirmAds: '하단 배너 광고를 영구 제거할까요?\n상품명: 배너 광고 제거 (₩2,900)',
+    },
+    {
+      badge: '🍢 Boltaeng Grill Stall', title: 'Boltaeng Grill Stall',
+      sub: 'Sign in with the account already on your phone.<br>No ID or password needed.',
+      hintChecking: '📱 Checking the account on this phone...',
+      hintWeb: '✨ One-tap sign-in, no ID or password',
+      hintFound: x => `📱 ${x} account found on this phone — tap to sign in!`,
+      hintSoft: '✨ One-touch sign-in, no ID or password',
+      providers: { google: '🔵 Continue with Google', kakao: '💬 Continue with Kakao',
+                   apple: '🍎 Continue with Apple', guest: '🎮 Play as guest' },
+      nickBadge: '🏷️ Create a ranking nickname', nickTitle: 'Set your nickname',
+      nickSub: 'Choose the nickname shown on the ranking.<br>(1–12 letters or numbers)',
+      placeholder: 'Nickname', dice: 'Random nickname',
+      error: 'Enter 1–12 characters including a letter or number.',
+      confirm: '✅ Start with this nickname', back: '← Sign in with another account',
+      badgeOf: { google: '🔵 Google account linked', kakao: '💬 Kakao account linked',
+                 apple: '🍎 Apple account linked', guest: '🎮 Guest mode' },
+      confirmAds: 'Remove the bottom banner ad for good?\nItem: Remove banner ads (₩2,900)',
+    },
+    {
+      badge: '🍢 ボルテン鉄板屋台', title: 'ボルテン鉄板屋台',
+      sub: 'スマホで使用中のアカウントで<br>ID・パスワードなしで1秒ログイン！',
+      hintChecking: '📱 使用中のアカウントを確認中...',
+      hintWeb: '✨ ID・パスワードなしの1タップログイン',
+      hintFound: x => `📱 使用中の${x}アカウントを検出 — タップでログイン！`,
+      hintSoft: '✨ ID・パスワードなしのワンタッチログイン',
+      providers: { google: '🔵 Googleで1秒ログイン', kakao: '💬 カカオで1秒ログイン',
+                   apple: '🍎 Appleで1秒ログイン', guest: '🎮 ゲストで始める' },
+      nickBadge: '🏷️ ランキング名を作成', nickTitle: 'ニックネーム設定',
+      nickSub: 'ランキングに載る名前を決めてください。<br>（1〜12文字、英数字を含む）',
+      placeholder: 'ニックネーム', dice: 'ランダムな名前',
+      error: '1〜12文字の有効な名前を入力してください。',
+      confirm: '✅ この名前で始める', back: '← 別のアカウントでログイン',
+      badgeOf: { google: '🔵 Googleアカウント連携済み', kakao: '💬 カカオアカウント連携済み',
+                 apple: '🍎 Appleアカウント連携済み', guest: '🎮 ゲストモード' },
+      confirmAds: '下部のバナー広告を永続的に削除しますか？\n商品名：バナー広告を削除（₩2,900）',
+    },
+  ];
+  const txt = () => AUTH_TEXT[langIndex()];
+
+  function applyAuthText() {
+    const t = txt();
+    const loginBox = stepLogin;
+    loginBox.querySelector('.auth-badge').textContent = t.badge;
+    loginBox.querySelector('.auth-title').textContent = t.title;
+    loginBox.querySelector('.auth-sub').innerHTML = t.sub;
+    dialog.querySelectorAll('#auth-step-login .auth-btn').forEach(btn => {
+      btn.textContent = t.providers[btn.dataset.provider] || btn.textContent;
+    });
+    const nickBox = stepNick;
+    nickBox.querySelector('.auth-badge').textContent = t.nickBadge;
+    nickBox.querySelector('.auth-title').textContent = t.nickTitle;
+    nickBox.querySelector('.auth-sub').innerHTML = t.nickSub;
+    elInput.placeholder = t.placeholder;
+    dialog.querySelector('#auth-nick-dice').title = t.dice;
+    elErr.textContent = t.error;
+    dialog.querySelector('#auth-nick-submit').textContent = t.confirm;
+    dialog.querySelector('#auth-nick-back').textContent = t.back;
+    elHint.textContent = t.hintChecking;
+    elInput.setAttribute('aria-label', t.placeholder);
+    elHint.setAttribute('lang', document.documentElement.lang || 'ko-KR');
+  }
+
   let pendingAuth = null;
   let onAuthDone = null;
 
   async function refreshDeviceHint() {
+    const t = txt();
     try {
       const DeviceAuth = window.Capacitor?.Plugins?.DeviceAuth;
       if (!DeviceAuth) {
-        elHint.textContent = '✨ 아이디·비번 없이 1초 간편 로그인';
+        elHint.textContent = t.hintWeb;
         return;
       }
       const info = await DeviceAuth.getAvailableAccounts();
       const found = [];
       if (info?.google) found.push('Google');
-      if (info?.kakao) found.push('카카오');
+      if (info?.kakao) found.push(txt() === AUTH_TEXT[0] ? '카카오' : 'Kakao');
       if (info?.apple) found.push('Apple');
-      elHint.textContent = found.length > 0
-        ? `📱 사용 중인 ${found.join('·')} 계정 감지됨 — 누르면 바로 로그인!`
-        : '✨ 아이디·비번 없이 원터치 로그인';
+      elHint.textContent = found.length > 0 ? t.hintFound(found.join('·')) : t.hintSoft;
     } catch (_) {
-      elHint.textContent = '✨ 아이디·비번 없이 원터치 로그인';
+      elHint.textContent = t.hintSoft;
     }
   }
 
@@ -171,7 +260,9 @@
 
   function showNickStep(auth) {
     pendingAuth = auth;
-    const base = PROVIDER_BADGE[auth.provider] || PROVIDER_BADGE.guest;
+    applyAuthText();
+    const badges = txt().badgeOf;
+    const base = badges[auth.provider] || badges.guest;
     elPill.textContent = auth.maskedAccount && auth.provider !== 'guest'
       ? `${base} (${auth.maskedAccount})`
       : base;
@@ -245,6 +336,7 @@
 
   function openLogin(callback) {
     onAuthDone = callback;
+    applyAuthText();
     stepNick.hidden = true;
     stepLogin.hidden = false;
     refreshDeviceHint();

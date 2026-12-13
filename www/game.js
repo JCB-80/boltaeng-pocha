@@ -656,7 +656,7 @@
       put($('pan-title'),say('초록 구간에 들어왔을 때 터치!','Tap when inside the green zone!','緑ゾーンに入ったらタップ！'));
     }else{
       const seconds=Math.max(0,s.burnAt-time).toFixed(1);
-      put($('pan-title'),(s.fire==='high'?'🔥 ':'')+say('타기까지','Burns in','焦げるまで')
+      put($('pan-title'),(s.fire==='high'?'🔥 ':'')+say('태우기까지','Burns in','焦げるまで')
         +' · '+seconds+say('초','s','秒'));
     }
   }
@@ -729,7 +729,7 @@
     visible('taste',phase==='peek');
     const chooseFire=phase==='peek'&&adjustable;
     visible('fire-controls',chooseFire);
-    visible('pan-button',!chooseFire&&!['welcome','pick'].includes(phase));
+    visible('pan-button',!chooseFire&&!['welcome','pick','end'].includes(phase));
     visible('tray',phase==='mix');
     visible('heat-track',phase==='heat');
     visible('food',phase==='heat'||phase==='pick'||phase==='welcome');
@@ -737,7 +737,10 @@
     let title='', prompt='', action='';
     if(phase==='welcome'||phase==='pick'){
       const next=urgent();
-      showPlate(next.d);
+      // The pan only holds the dish being cooked. Drawing the next guest's dish
+      // here made it look as if that order had already been taken before the
+      // guest was tapped, so keep an empty plate until an order is picked up.
+      showFood('🍽️');
       title=phase==='welcome'
         ?say('취향대로 조리 → 초록에 손님 터치','Cook to taste → tap on green','好みに合わせて調理 → 緑でタップ')
         :say('절반 이상 남으면 팁','Half the wait left earns a tip','残り半分以上でチップ');
@@ -809,6 +812,7 @@
     satisfactionShort:['만족','Happy','満足'],
     complaint:['불만도(랭킹 페널티)','Complaints (Rank Penalty)','不満度（順位ペナルティ）'],
     normalFire:['보통불','Normal','中火'],highFire:['강불','High','強火'],
+    guestLimit:['받을 손님 수','Guests at once','受け入れ人数'],
     oneLap:['강불 · 1왕복','High · 1 lap','強火 · 1往復'],
     extra:['포함된 불맛 팁','Sear tips included','強火チップ内訳'],
     lobby:['로비 · 순위','Lobby · Rank','ロビー · 順位'],now:['지금!','Now!','今！'],
@@ -826,13 +830,23 @@
   function translate(key){return say(...words[key])}
   function textUI(){
     document.documentElement.lang=langs[lang];
+    write('lang',langs[lang]);
     document.title=say('볼탱이 밤 포차 · 철판','Boltaeng Night Stall','ボルテンの夜屋台');
     for(const node of document.querySelectorAll('[data-i18n]'))put(node,translate(node.dataset.i18n));
     $('language').value=langs[lang];
-    if($('guest-limit'))$('guest-limit').value=String(guestLimit);
+    if($('guest-limit')){
+      const guestOpts=[['2명 (여유)','2 guests (easy)','2人（ゆとり）'],
+        ['3명 (보통)','3 guests','3人'],['4명 (기본)','4 guests (default)','4人（基本）'],
+        ['5명 (바쁨)','5 guests (busy)','5人（混雑）'],['6명 (폭주)','6 guests (rush)','6人（満員）']];
+      [...$('guest-limit').options].forEach((option,i)=>{
+        if(guestOpts[i])option.textContent=guestOpts[i][lang];
+      });
+      $('guest-limit').value=String(guestLimit);
+    }
     if($('replay-tutorial'))put($('replay-tutorial'),say('📖 튜토리얼 다시 보기','📖 Replay tutorial','📖 チュートリアル'));
     put($('sound'),muted?say('소리 꺼짐','Sound off','サウンド オフ'):say('소리 켜짐','Sound on','サウンド オン'));
     put($('result-title'),say('오늘 밤 영수증','Tonight’s receipt','今夜のレシート'));
+    window.pochaAuth?.applyNoAdsUI?.();
     put($('help-text'),say(
       '3분 동안 손님 번호와 조리 순서를 기억하세요. 구이와 볶음은 보통불로 시작해요. 🔥 주문에서 강불을 고르면 불맛 팁을 더 받아요. 조리 중 ↻로 다시 보고 불을 바꿀 수 있어요.\n\n‘지금!’이 뜨면 주문한 손님을 누르세요. 타이밍을 놓칠 때마다 이번 영업의 고객 만족도 5점이 깎여요. 강불은 보류할 수 없고 한 왕복을 놓치면 타요. 태우거나 손님이 떠나면 콤보가 끊겨요. 재료 실수는 대기 −2초. 절반 이상 남기면 빠른 서빙 팁도 붙어요.',
       'Remember the guest and steps for 3 minutes. Grills and stir-fries default to normal heat. For 🔥 orders, high heat earns a sear tip. Use ↻ to review or change heat.\n\nTap the right guest on “Now!” Each missed timing costs 5 satisfaction points for this shift. High heat burns after one round trip and cannot be held. Burns and departures break your streak. Wrong steps cost 2s. Half the wait left earns a quick tip.',

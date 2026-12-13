@@ -32,4 +32,22 @@
 #queue:has(> :nth-child(6)) .portrait { max-height: 16cqw; }
 #queue:has(> :nth-child(5)) :is(.number, .seconds) { font-size: clamp(.74rem, 3.2cqw, .96rem); }
 #queue:has(> :nth-child(5)) .order-name { font-size: clamp(.72rem, 3.1cqw, .9rem); padding: 4px 2px; min-height: 2.1rem; }
-#food canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* The plate is drawn into a canvas whose pixel size is the sprite crop
+   (e.g. 402x373). Left in flow, that canvas makes its grid row as tall as its
+   own aspect ratio, so the plate spilled out of #food over the timing slider
+   and the serve button (and swallowed their taps). Lay it over the food box
+   the way the <img> path already does, keep its aspect ratio, and let every
+   touch through to the slider and button underneath. */
+#food { pointer-events: none; }
+#food > canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}

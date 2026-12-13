@@ -64,7 +64,7 @@
         {
           badge: 'STEP 2 / 6',
           title: 'Tap a guest to take an order',
-          body: 'Check the dish bubble above and #number / timer bar below each guest.\nTap the glowing guest to start! (Switching guests mid-cook raises complaints)',
+          body: 'Check the dish name above and the guest number / wait bar below each guest.\nTap the glowing guest to start! (Switching guests mid-cook raises complaints)',
           action: 'interact',
         },
         {

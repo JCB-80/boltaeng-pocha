@@ -13,3 +13,7 @@ keystore.properties
 *.zip
 .DS_Store
 Thumbs.db
+
+# Playwright screenshots from tests/ui (regenerated on every run)
+tests/ui/artifacts/
+__pycache__/

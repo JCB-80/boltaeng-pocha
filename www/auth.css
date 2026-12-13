@@ -130,7 +130,10 @@ body.no-ads #ad-banner-slot,
 .auth-btn.google { background: #ffffff; color: #222222; }
 .auth-btn.kakao  { background: #fee500; color: #191919; }
 .auth-btn.apple  { background: #111111; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); }
-.auth-btn.guest  { background: linear-gradient(135deg, #ff922b, #d9480f); color: #ffffff; }
+/* Not "guest": that class belongs to the in-game customer cards and would
+   squeeze this button to min(40cqw,175px) (it showed up narrow, left-aligned
+   and wrapped onto two lines). */
+.auth-btn.guest-mode  { background: linear-gradient(135deg, #ff922b, #d9480f); color: #ffffff; }
 
 .auth-nick-row {
   display: flex;
@@ -139,7 +142,10 @@ body.no-ads #ad-banner-slot,
 }
 
 .auth-nick-row input {
+  /* min-width:0 lets the field give room back to the dice button on 360px
+     screens, where the button used to sit half outside the dialog. */
   flex: 1;
+  min-width: 0;
   min-height: 48px;
   padding: 10px 14px;
   border-radius: 12px;
@@ -183,7 +189,7 @@ body.no-ads #ad-banner-slot,
   background: transparent;
   color: #d6c3b3;
   font-size: 13px;
-  min-height: 38px;
+  min-height: 44px;
   text-decoration: underline;
 }
 
