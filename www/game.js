@@ -23,6 +23,33 @@
   ];
   const duration=180;
   let guestLimit=Math.min(6,Math.max(2,Number(read('guestLimit'))||4));
+
+  // Progressive speed curve: each served plate, each minute and a crowded
+  // stall (5–6 guests at once) shorten one needle round trip. The floor keeps
+  // the green window hittable, and the value is fixed per order so the needle
+  // and the burn timer never disagree mid-cook.
+  function speedFactorOf(state){
+    const served=Math.max(0,Number(state?.stats?.served)||0);
+    const progress=Math.max(0,Math.min(1,(Number(state?.t)||0)/duration));
+    const crowd=Math.max(0,(guestLimit-4))*0.022;
+    const servedCut=Math.min(.20,served*.011);
+    const timeCut=Math.min(.08,progress*.08);
+    return Math.max(.68,Math.min(1,Math.round((1-servedCut-timeCut-crowd)*1000)/1000));
+  }
+  const speedFactor=()=>speedFactorOf(s);
+  function speedTierOf(factor){return factor<=.8?3:factor<=.92?2:1;}
+  function orderSweep(g){return Number((levels[dish(g).level].sweep*speedFactor()).toFixed(3));}
+  function speedup(){const f=speedFactor();return Number((1/f).toFixed(2));}
+  function sweepNow(){return Number(s.sweep)||levels[dish(active())?.level||0].sweep;}
+  function cutCombo(){
+    const had=s.streak;
+    s.streak=0;
+    if(had>=2){
+      window.pochaCombo?.break({count:had,text:say(
+        '💥 콤보 끊김 ('+had+')','💥 Combo broken ('+had+')','💥 コンボ途切れ（'+had+'）')});
+      playComboBreak();
+    }
+  }
   let muted=read('muted')==='1';
   const sfxNames=['pocha-01-ingredient-soft-select','pocha-02-three-tile-chain','pocha-03-serve-warm-plate'];
   const sounds=sfxNames.map(name=>new Audio('assets/audio/'+name+'.ogg'));
@@ -32,6 +59,37 @@
   const bgmIngame=new Audio('assets/audio/bgm_ingame.ogg');
   bgmLobby.loop=true; bgmLobby.volume=0.34;
   bgmIngame.loop=true; bgmIngame.volume=0.38;
+  // Keep the tempo shift from chipmunking the track where the browser can.
+  for(const track of [bgmLobby,bgmIngame]){
+    try{track.preservesPitch=true;track.mozPreservesPitch=true;track.webkitPreservesPitch=true;}catch{}
+  }
+  // The in-game track speeds up with the shift: harder dishes, a tightening
+  // needle, the busy-hour windows and a guest about to walk all push the rate
+  // from 1.00x up to 1.25x.
+  function bgmTargetRate(){
+    if(inLobby||s.phase==='end')return 1;
+    let rate=1;
+    const g=active();
+    if(g)rate+=dish(g).level*0.03;
+    rate+=(1-speedFactor())*0.6;
+    if(rush())rate+=0.06;
+    const u=urgent();
+    if(u){
+      const patience=Math.max(1,u.maxPatience||dish(u).patience);
+      const left=(u.end-s.t)/patience;
+      if(left<=0.25)rate+=0.08; else if(left<=0.5)rate+=0.04;
+    }
+    if(s.stats.served>=15)rate+=0.02;
+    return Math.max(1,Math.min(1.25,Math.round(rate*100)/100));
+  }
+  function applyBgmRate(force=false){
+    const target=muted?1:bgmTargetRate();
+    bgmRate=force?target:bgmRate+(target-bgmRate)*0.14;
+    try{
+      const rate=Math.max(1,Math.min(1.25,bgmRate));
+      if(Math.abs(bgmIngame.playbackRate-rate)>0.004)bgmIngame.playbackRate=Number(rate.toFixed(3));
+    }catch{}
+  }
   function syncBgm(){
     if(muted||document.hidden){
       try{bgmLobby.pause();bgmIngame.pause();}catch{}
@@ -87,6 +145,9 @@
   }
   function playIngredientHit(stepIdx=0){
     if(muted||document.hidden)return;
+    // One fresh voice per tap: a rapid run stacks instead of rewinding one
+    // element, so no tap cuts the previous hit short.
+    sfxTotal++;
     const semis=[0,2,4,5,7,9,12][Math.min(Math.max(0,stepIdx),6)];
     const rate=Math.pow(2,semis/12);
     const ctx=ensureAudio();
@@ -95,12 +156,25 @@
         const src=ctx.createBufferSource(), g=ctx.createGain();
         src.buffer=sfxBuffers[0];
         src.playbackRate.value=rate;
-        g.gain.value=0.52;
+        // Let rapid taps layer: every tap gets its own voice, each one quieter
+        // as the stack grows, so repeated hits never cut the previous sound.
+        g.gain.value=0.52/(1+sfxVoices*0.35);
+        src.onended=()=>{sfxVoices=Math.max(0,sfxVoices-1);};
+        sfxVoices++;
+        sfxPeak=Math.max(sfxPeak,sfxVoices);
         src.connect(g);g.connect(ctx.destination);
         src.start();
       }catch{}
     }else{
-      try{const a=sounds[0].cloneNode();a.volume=0.48;a.play().catch(()=>{});}catch{play(0);}
+      try{
+        const a=new Audio(sounds[0].src);
+        a.volume=0.48/(1+sfxVoices*0.35);
+        sfxVoices++;
+        sfxPeak=Math.max(sfxPeak,sfxVoices);
+        const done=()=>{sfxVoices=Math.max(0,sfxVoices-1);};
+        a.addEventListener('ended',done,{once:true});
+        a.play().catch(done);
+      }catch{play(0);}
     }
     if(ctx){
       try{
@@ -156,6 +230,65 @@
       });
     }catch{}
   }
+  // Combo ladder: a short arpeggio that climbs with the streak, and a brighter
+  // four-note fanfare on a fever hit.
+  function playComboChime(count=2,fever=false){
+    if(muted||document.hidden)return;
+    const ctx=ensureAudio();
+    if(!ctx)return;
+    try{
+      const steps=[0,2,4,7,9,12,14,16,19,21,24];
+      const base=steps[Math.min(steps.length-1,Math.max(0,count-2))];
+      const notes=fever?[base,base+4,base+7,base+12]:[base,base+4,base+7];
+      notes.forEach((semi,i)=>{
+        const t0=ctx.currentTime+i*0.05;
+        const osc=ctx.createOscillator(), g=ctx.createGain();
+        osc.type=fever?'square':'triangle';
+        osc.frequency.setValueAtTime(523.25*Math.pow(2,semi/12),t0);
+        g.gain.setValueAtTime(0.0001,t0);
+        g.gain.linearRampToValueAtTime(fever?0.11:0.085,t0+0.01);
+        g.gain.exponentialRampToValueAtTime(0.001,t0+(fever?0.3:0.2));
+        osc.connect(g);g.connect(ctx.destination);
+        osc.start(t0);osc.stop(t0+(fever?0.32:0.22));
+      });
+    }catch{}
+  }
+  function playComboBreak(){
+    if(muted||document.hidden)return;
+    const ctx=ensureAudio();
+    if(!ctx)return;
+    try{
+      const t0=ctx.currentTime;
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.type='sawtooth';
+      osc.frequency.setValueAtTime(330,t0);
+      osc.frequency.exponentialRampToValueAtTime(110,t0+0.24);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.linearRampToValueAtTime(0.1,t0+0.01);
+      g.gain.exponentialRampToValueAtTime(0.001,t0+0.26);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(t0);osc.stop(t0+0.27);
+    }catch{}
+  }
+  // Squash-stretch plus a burst of sparks, re-triggered on every tap.
+  function tapJuice(node){
+    if(!node)return;
+    node.classList.remove('pop');
+    void node.offsetWidth;
+    node.classList.add('pop');
+    if(document.hidden)return;
+    for(let i=0;i<6;i++){
+      const spark=document.createElement('i');
+      spark.className='tap-spark';
+      spark.setAttribute('aria-hidden','true');
+      spark.style.setProperty('--dx',(Math.random()*2-1).toFixed(2));
+      spark.style.setProperty('--dy',(-0.3-Math.random()).toFixed(2));
+      spark.style.left=(28+Math.random()*44).toFixed(0)+'%';
+      spark.style.top=(24+Math.random()*40).toFixed(0)+'%';
+      node.append(spark);
+      setTimeout(()=>spark.remove(),560);
+    }
+  }
   function spawnServeEffect(text, kind='perfect'){
     const app=$('app');
     if(!app)return;
@@ -189,13 +322,14 @@
     }
     return a;
   };
-  const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:4,
+  const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:5,
     startTier:ranking.board().me.tier,t:0,phase:'welcome',queue:[],next:1,arrival:7,active:null,
     lastSeen:Array(castSize).fill(0),lastTaste:{},streak:0,
+    sweep:0,speedTier:1,speedup:1,
     fire:'normal',
-    stats:{served:0,combo:0,satisfaction:100,complaint:0,income:0,coins:0,extra:0,wrong:0,mistake:0,miss:0,burn:0,leave:0}});
+    stats:{served:0,combo:0,satisfaction:100,complaint:0,income:0,coins:0,extra:0,comboBonus:0,fever:0,wrong:0,mistake:0,miss:0,burn:0,leave:0}});
   let s=blank(), previous=performance.now(), savedSecond=-1, tutHeatElapsed=0;
-  let noteUntil=0, displayedPosition=0;
+  let noteUntil=0, displayedPosition=0, lastComboBonus=0, sfxVoices=0, sfxTotal=0, sfxPeak=0, bgmRate=1;
   const guest=id=>s.queue.find(c=>c.n===id);
   const active=()=>guest(s.active);
   const dish=g=>dishes[g.d];
@@ -354,13 +488,17 @@
   }
   function beginTiming(g) {
     const level=levels[dish(g).level];
+    const factor=speedFactor();
     s.active=g.n;
     s.heatAt=s.t;
     s.unlock=s.t;
     tutHeatElapsed=0;
     s.target=30+Math.floor(Math.random()*41)-level.width/2;
-    const grace=s.stats.served<3?12:10;
-    s.burnAt=s.t+(s.fire==='high'?2.15*level.sweep:grace);
+    s.sweep=orderSweep(g);
+    s.speedTier=speedTierOf(factor);
+    s.speedup=Number((1/factor).toFixed(2));
+    const grace=(s.stats.served<3?12:10)*(1+(1-factor)*.5);
+    s.burnAt=s.t+(s.fire==='high'?2.15*s.sweep:grace);
     noteUntil=0;
     play(1);
     enter('heat');
@@ -380,6 +518,7 @@
     }
     if(!hitTarget(position)){
       s.stats.miss++;
+      cutCombo();
       vibrate([26,22,32],'error');
       playWrongTap();
       spawnServeEffect('💨 MISS!','miss');
@@ -411,20 +550,36 @@
       return;
     }
     s.stats.income+=amount;
-    s.stats.coins+=earned+extra;
     s.stats.extra+=extra;
     s.stats.served++;
     s.streak++;
     s.stats.combo=Math.max(s.streak,s.stats.combo);
+    // Combo tip: 2 plates +10%, 3 +20%, 5 and up (fever) +30% on the gold.
+    const comboRate=s.streak>=5?.3:s.streak>=3?.2:s.streak>=2?.1:0;
+    const comboBonus=Math.round((earned+extra)*comboRate);
+    lastComboBonus=comboBonus;
+    s.stats.coins+=earned+extra+comboBonus;
+    s.stats.comboBonus=(s.stats.comboBonus||0)+comboBonus;
+    const fever=s.streak>=5&&s.streak%5===0;
+    if(fever)s.stats.fever=(s.stats.fever||0)+1;
+    if(s.streak>=2){
+      window.pochaCombo?.show({
+        count:s.streak,fever,
+        text:fever?say(s.streak+' COMBO FEVER!',s.streak+' COMBO FEVER!',s.streak+' コンボ FEVER!')
+          :say(s.streak+' COMBO',s.streak+' COMBO',s.streak+' コンボ')
+      });
+      playComboChime(s.streak,fever);
+    }
     s.queue=s.queue.filter(x=>x!==g);
     vibrate(isPerfect?34:24,'success');
     spawnServeEffect(isPerfect?'✨ PERFECT! ✨':'🔥 GREAT!', isPerfect?'perfect':'great');
     play(2);
     if(isPerfect)playPerfectChime();
     const reward=quick?say(' 팁 포함',' incl. tip',' チップ込'):'';
-    const paid=extra?'+'+earned+'G · '+say('불맛','Sear','香ばしさ')+' +'+extra+'G':
-      '+₩'+amount.toLocaleString(langs[lang])+' · +'+earned+'G'+reward;
-    notice('good',tag(g.n)+' '+paid,2,extra||quick?'😍':'😊');
+    const comboText=comboBonus?say(' · 콤보 +'+comboBonus+'G',' · combo +'+comboBonus+'G',' · コンボ +'+comboBonus+'G'):'';
+    const paid=(extra?'+'+earned+'G · '+say('불맛','Sear','香ばしさ')+' +'+extra+'G':
+      '+₩'+amount.toLocaleString(langs[lang])+' · +'+earned+'G'+reward)+comboText;
+    notice('good',tag(g.n)+' '+paid,2,extra||quick||comboBonus?'😍':'😊');
     pick();
   }
   function choose(g, position) {
@@ -443,7 +598,7 @@
       }
       s.stats.complaint=(s.stats.complaint||0)+1;
       s.stats.satisfaction=Math.max(0,s.stats.satisfaction-10);
-      s.streak=0;
+      cutCombo();
       const pct=Math.min(50,(s.stats.complaint||0)*10);
       notice('bad',say(`요리 포기! 불만도 ${s.stats.complaint} (랭킹 매출 -${pct}%)`,`Abandoned! Complaint ${s.stats.complaint} (-${pct}% rank)`,`調理放棄！不満 ${s.stats.complaint}`),2,'😠');
       if(prev&&prev.end<=s.t)expireGuests();
@@ -467,11 +622,30 @@
     if(!lost.length)return;
     const hadActive=lost.some(g=>g.n===s.active);
     s.queue=s.queue.filter(g=>g.end>s.t);
-    s.streak=0;
+    cutCombo();
     s.stats.leave+=lost.length;
     notice('bad',lost.map(g=>tag(g.n)).join('·')+say(' 대기 초과 · 이탈',' left · timed out',' 時間切れ · 退店'),2,'😤');
     while(s.queue.length<Math.min(2,guestLimit))arrive();
     if(hadActive)pick();else {paint();save();}
+  }
+  // Only a named chef joins the shared board; an empty profile stays local.
+  function serverPayload(){
+    const board=ranking.board();
+    const auth=window.pochaAuth?.readSavedAuth?.();
+    const nickname=auth?.nickname||board.me.name;
+    if(!nickname)return null;
+    return {playerId:ranking.playerId(),nickname,provider:auth?.provider||'guest',
+      score:Math.max(0,Math.round(s.stats.income)),
+      bestStage:(board.me.tier||0)+1,tierId:board.me.tier||0};
+  }
+  let lastSyncScore=-1;
+  function syncServerRank(){
+    const payload=serverPayload();
+    if(!payload||payload.score<=0)return;
+    // end() and the lobby both sync; send one request per score.
+    if(payload.score===lastSyncScore)return;
+    lastSyncScore=payload.score;
+    window.pochaRankApi?.submitScore?.(payload);
   }
   function end(){
     s.phase='end';
@@ -490,11 +664,12 @@
     put($('result-tier'), (me.tier>s.startTier?say('승급! ','Promoted! ','昇格！'):'')+
       title+' · '+say('누적 ','Total ','累計 ')+'₩'+me.total.toLocaleString(langs[lang]));
     $('result').showModal();
+    syncServerRank();
   }
   function tick(){
     const now=performance.now(), dt=(now-previous)/1000;
     previous=now;
-    if(inLobby||document.hidden||$('settings').open||['welcome','end'].includes(s.phase))return;
+    if(inLobby||document.hidden||$('settings').open||['welcome','end'].includes(s.phase)){applyBgmRate();return;}
     if(window.pochaTutorial?.isActive?.()){
       if(s.phase==='heat'){
         tutHeatElapsed+=dt;
@@ -519,7 +694,7 @@
     if(s.phase==='heat' && s.t>=s.burnAt){
       active().held=false;
       react(active(),'😤');
-      s.streak=0;
+      cutCombo();
       s.stats.burn++;
       const cause=s.fire==='high'?say(' 강불에 태웠어요',' burned on high',' 強火で焦げた'):
         say(' 태웠어요',' burned',' 焦げた');
@@ -527,6 +702,7 @@
       pick();
     }
     hud();
+    applyBgmRate();
     if(savedSecond!==Math.floor(s.t))save();
   }
   function click(fn){
@@ -633,15 +809,16 @@
   }
   function drawNeedle(time){
     const level=levels[dish(active()).level];
+    const sweep=sweepNow();
     const tutOn=!!window.pochaTutorial?.isActive?.();
-    const leg=((time-s.heatAt)/level.sweep)%2;
+    const leg=((time-s.heatAt)/sweep)%2;
     displayedPosition=100*(leg<=1?leg:2-leg);
     const track=$('heat-track');
     track.style.setProperty('--position',displayedPosition+'%');
     const onTarget=hitTarget(displayedPosition)&&time>=s.unlock&&(tutOn||(time<s.burnAt&&time<active().end));
     $('app').dataset.heat=onTarget?'good':'raw';
     const distance=leg<=1?s.target-displayedPosition:displayedPosition-(s.target+level.width);
-    const secondsToTarget=distance*level.sweep/100;
+    const secondsToTarget=distance*sweep/100;
     const approaching=distance>0&&secondsToTarget<=.25&&time>=s.unlock&&
       (tutOn||(time+secondsToTarget<s.burnAt&&time+secondsToTarget<active().end));
     for(const node of $('queue').children){
@@ -784,6 +961,7 @@
           button.onpointerdown=()=>{
             vibrate(20,'tap');
             playShortTap();
+            tapJuice(button);
           };
           button.onclick=()=>click(()=>{if(s.phase==='mix'&&s.options.includes(id))addItem(id)});
           tray.append(button);
@@ -796,6 +974,16 @@
       $('heat-track').style.setProperty('--zone',levels[d.level].width+'%');
       prompt=say('‘지금!’ 뜨면 손님·녹색구간·내어주기 터치!','On “Now!”, tap guest, green zone, or Serve!','「今！」でタップして提供！');
       action=say('🍽️ 내어주기!','🍽️ Serve!','🍽️ 提供！');
+    }
+    const chip=$('speed-chip');
+    if(chip){
+      const factor=s.sweep?Math.max(.01,s.sweep/levels[d?.level||0].sweep):1;
+      const up=factor<1?1/factor:1;
+      const on=phase==='heat'&&up>=1.04;
+      chip.hidden=!on;
+      chip.dataset.tier=String(up>=1.25?3:up>=1.13?2:1);
+      put(chip,on?'⚡ '+up.toFixed(2)+'×':'');
+      chip.setAttribute('aria-label',on?say('슬라이더 속도 '+(up.toFixed(2))+'배','Slider speed ×'+up.toFixed(2),'スライダー速度 '+up.toFixed(2)+'倍'):'');
     }
     put($('pan-title'),title);put($('prompt'),prompt);put($('pan-button'),action);
     drawLine();
@@ -821,6 +1009,8 @@
     restart:['처음부터','Start over','初めから'],retry:['한 번 더','Play again','もう一度'],
     pause:['일시정지 및 설정','Pause and settings','一時停止と設定'],
     served:['서빙한 접시','Dishes served','提供した料理'],combo:['최고 연속','Best streak','最高連続'],
+    comboBonus:['콤보 보너스(코인 포함)','Combo bonus (in coins)','コンボボーナス（コイン含む）'],
+    fever:['피버 달성','Fever hits','フィーバー回数'],
     income:['매출','Sales','売上'],coins:['획득 코인','Coins earned','獲得コイン'],
     wrong:['다른 손님 선택','Wrong guest','注文違い'],mistake:['조리 실수','Wrong steps','調理ミス'],
     burn:['태운 접시','Burned','焦がした料理'],leave:['손님 이탈','Guests lost','退店'],
@@ -848,9 +1038,9 @@
     put($('result-title'),say('오늘 밤 영수증','Tonight’s receipt','今夜のレシート'));
     window.pochaAuth?.applyNoAdsUI?.();
     put($('help-text'),say(
-      '3분 동안 손님 번호와 조리 순서를 기억하세요. 구이와 볶음은 보통불로 시작해요. 🔥 주문에서 강불을 고르면 불맛 팁을 더 받아요. 조리 중 ↻로 다시 보고 불을 바꿀 수 있어요.\n\n‘지금!’이 뜨면 주문한 손님을 누르세요. 타이밍을 놓칠 때마다 이번 영업의 고객 만족도 5점이 깎여요. 강불은 보류할 수 없고 한 왕복을 놓치면 타요. 태우거나 손님이 떠나면 콤보가 끊겨요. 재료 실수는 대기 −2초. 절반 이상 남기면 빠른 서빙 팁도 붙어요.',
-      'Remember the guest and steps for 3 minutes. Grills and stir-fries default to normal heat. For 🔥 orders, high heat earns a sear tip. Use ↻ to review or change heat.\n\nTap the right guest on “Now!” Each missed timing costs 5 satisfaction points for this shift. High heat burns after one round trip and cannot be held. Burns and departures break your streak. Wrong steps cost 2s. Half the wait left earns a quick tip.',
-      '3分間の営業。番号と手順を覚えましょう。焼き物・炒め物は中火から。🔥の注文は強火で追加チップ。↻で手順の確認と火力の変更ができます。\n\n「今！」で注文したお客さんをタップ。タイミングを外すたび今回の満足度が5点下がります。強火では取り置きできず、針が1往復すると焦げます。焦げや退店で連続記録が途切れます。ミスで待ち時間が2秒減り、残り半分以上で早さのチップが付きます。'));
+      '3분 동안 손님 번호와 조리 순서를 기억하세요. 구이와 볶음은 보통불로 시작해요. 🔥 주문에서 강불을 고르면 불맛 팁을 더 받아요. 조리 중 ↻로 다시 보고 불을 바꿀 수 있어요.\n\n‘지금!’이 뜨면 주문한 손님을 누르세요. 타이밍을 놓칠 때마다 이번 영업의 고객 만족도 5점이 깎여요. 강불은 보류할 수 없고 한 왕복을 놓치면 타요. 태우거나 손님이 떠나면 콤보가 끊겨요. 재료 실수는 대기 −2초. 절반 이상 남기면 빠른 서빙 팁도 붙어요. 2·3연속은 +10%·+20%, 5연속부터는 피버 +30% 콤보 팁! 서빙할수록 슬라이더와 배경음악이 빨라지고, 로비에서 전국 랭킹도 확인할 수 있어요.',
+      'Remember the guest and steps for 3 minutes. Grills and stir-fries default to normal heat. For 🔥 orders, high heat earns a sear tip. Use ↻ to review or change heat.\n\nTap the right guest on “Now!” Each missed timing costs 5 satisfaction points for this shift. High heat burns after one round trip and cannot be held. Burns and departures break your streak. Wrong steps cost 2s. Half the wait left earns a quick tip. Combos pay +10% at 2, +20% at 3 and a 30% fever tip from 5. The slider — and the music — speed up as you serve, and the lobby shows the national ranking.',
+      '3分間の営業。番号と手順を覚えましょう。焼き物・炒め物は中火から。🔥の注文は強火で追加チップ。↻で手順の確認と火力の変更ができます。\n\n「今！」で注文したお客さんをタップ。タイミングを外すたび今回の満足度が5点下がります。強火では取り置きできず、針が1往復すると焦げます。焦げや退店で連続記録が途切れます。ミスで待ち時間が2秒減り、残り半分以上で早さのチップが付きます。2連続+10%・3連続+20%・5連続からフィーバー+30%のコンボチップ！提供するほどスライダーと音楽が速くなり、ロビーで全国ランキングも見られます。'));
   }
   function setFire(fire){
     if(s.phase!=='peek'||!canSear(active()))return;
@@ -922,17 +1112,31 @@
         ||saved.lastSeen?.length!==castSize||!saved.lastTaste
         ||!saved.queue.every(c=>Number.isInteger(c.n)&&Number.isInteger(c.sprite)&&c.sprite>=0&&c.sprite<castSize&&dishes[c.d]?.variants[c.variant])
         ||new Set(saved.queue.map(g=>g.sprite)).size!==saved.queue.length)return false;
-      if(saved.speedVersion!==4 && saved.phase==='heat' && saved.heatAt!=null){
+      if(saved.speedVersion!==5 && saved.phase==='heat' && saved.heatAt!=null){
         const dishLv=dishes[saved.queue.find(g=>g.n===saved.active)?.d]?.level??0;
         const prevTable=saved.speedVersion===3?[1.48,1.30,1.14]:saved.speedVersion===2?[1.32,1.16,1.00]:[1.65,1.45,1.25];
-        const oldSweep=prevTable[dishLv], newSweep=levels[dishLv].sweep;
+        const oldSweep=saved.speedVersion===4?levels[dishLv].sweep:prevTable[dishLv];
+        // Re-anchor the needle so a run saved before the speed curve keeps its
+        // progress instead of jumping when the tighter sweep is restored.
+        const newSweep=Number((levels[dishLv].sweep*0.92).toFixed(3));
         saved.heatAt=saved.t-(saved.t-saved.heatAt)*newSweep/oldSweep;
         if(saved.fire==='high')saved.burnAt=saved.t+(saved.burnAt-saved.t)*newSweep/oldSweep;
         saved.unlock=Math.min(saved.unlock,saved.t);
       }
-      saved.speedVersion=4;
+      saved.speedVersion=5;
       if(!Number.isFinite(saved.stats.satisfaction))saved.stats.satisfaction=100;
+      if(!Number.isFinite(saved.stats.comboBonus))saved.stats.comboBonus=0;
+      if(!Number.isFinite(saved.stats.fever))saved.stats.fever=0;
       s=saved;
+      if(s.phase!=='pick'&&!active())return false;
+      if(!Number.isFinite(s.sweep)||s.sweep<=0){
+        const lv=dishes[s.queue.find(g=>g.n===s.active)?.d]?.level??0;
+        s.sweep=Number((levels[lv].sweep*speedFactor()).toFixed(3));
+      }
+      if(!Number.isFinite(s.speedTier)){
+        const lv=dishes[s.queue.find(g=>g.n===s.active)?.d]?.level||0;
+        s.speedTier=speedTierOf(s.sweep/levels[lv].sweep||1);
+      }
       if(s.phase!=='pick'&&!active())return false;
       noteUntil=0;
       $('queue').replaceChildren();
@@ -942,8 +1146,10 @@
   }
   function openLobby(){
     if(!inLobby)save();
+    syncServerRank();
     inLobby=true;
     window.pochaTutorial?.cancel?.();
+    applyBgmRate(true);
     syncBgm();
     $('settings').close();
     $('result').close();
@@ -997,4 +1203,35 @@
   }
   requestAnimationFrame(animateNeedle);
   setInterval(tick,40);
+  // Read-only snapshot used by tests/ui to check the game-feel wiring without
+  // poking at private state.
+  window.pochaDebug = {
+    snapshot: () => ({
+      phase: s.phase,
+      time: Number(s.t.toFixed(2)),
+      served: s.stats.served,
+      streak: s.streak,
+      bestStreak: s.stats.combo,
+      fever: s.stats.fever || 0,
+      coins: s.stats.coins,
+      income: s.stats.income,
+      comboBonus: s.stats.comboBonus || 0,
+      lastComboBonus,
+      speedFactor: speedFactor(),
+      speedup: speedup(),
+      sweep: Number(s.sweep) || 0,
+      speedTier: s.speedTier || 1,
+      bgmTarget: bgmTargetRate(),
+      bgmRate: Number(bgmIngame.playbackRate.toFixed(3)),
+      sfxVoices,
+      sfxTotal,
+      sfxPeak,
+      tabHidden: document.hidden,
+    }),
+    rankStatus: () => window.pochaRankApi?.status?.() || null,
+    rotateGuard: () => ({
+      open: !!window.pochaRotateGuard?.isOpen?.(),
+      sidewaysPhone: !!window.pochaRotateGuard?.isSidewaysPhone?.(),
+    }),
+  };
 })();
