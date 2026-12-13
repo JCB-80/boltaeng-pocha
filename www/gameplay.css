@@ -1,0 +1,253 @@
+/* Game-feel upgrades: combo/fever banner, juicy ingredient taps,
+   progressive-speed chip, lobby server-ranking tabs and the rotate guard.
+   Additive only — no layout box outside this file changes size. */
+
+/* ---------------------------------------------------------------- combo */
+#combo-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  /* Keep the banner over the empty pan, clear of the order prompt text. */
+  padding-top: 34vh;
+  pointer-events: none;
+}
+#combo-layer[hidden] { display: none !important; }
+#combo-layer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 42%, #ffd43b55, transparent 62%);
+}
+#combo-layer.fever::before { animation: feverGlow .9s ease-out; }
+.combo-banner {
+  position: relative;
+  max-width: 88vw;
+  padding: 10px 22px;
+  border-radius: 18px;
+  text-align: center;
+  font-weight: 1000;
+  font-size: clamp(1.5rem, 7vw, 2.35rem);
+  line-height: 1.12;
+  letter-spacing: .02em;
+  color: #fff6d5;
+  background: linear-gradient(#c2411f, #7c1c17);
+  box-shadow: inset 0 2px #ffc38a, 0 6px #360b0f, 0 0 26px #ffab3d88;
+  text-shadow: 0 2px 0 #3a0b0b;
+  transform: scale(.4);
+  opacity: 0;
+}
+.combo-banner.fever {
+  color: #2a1206;
+  background: linear-gradient(#fff3a8, #ffb02e 58%, #ff6a2a);
+  box-shadow: inset 0 2px #fffbe0, 0 6px #6a2107, 0 0 40px #ffd43bcc;
+  text-shadow: 0 2px 0 #ffefb0;
+}
+.combo-banner.show { animation: comboPop .95s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+.combo-banner.fever.show { animation: comboFever 1.35s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+.combo-banner.breaking {
+  color: #ffd9cf;
+  background: linear-gradient(#4c2f38, #2a1a22);
+  box-shadow: inset 0 2px #a9705e, 0 5px #170c11;
+  text-shadow: none;
+}
+.combo-banner.breaking.show { animation: comboBreak .9s ease-out forwards; }
+
+@keyframes comboPop {
+  0%   { opacity: 0; transform: scale(.35) rotate(-6deg); }
+  26%  { opacity: 1; transform: scale(1.16) rotate(2deg); }
+  48%  { opacity: 1; transform: scale(.98) rotate(0); }
+  82%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04) translateY(-10px); }
+}
+@keyframes comboFever {
+  0%   { opacity: 0; transform: scale(.3) rotate(-8deg); }
+  18%  { opacity: 1; transform: scale(1.24) rotate(3deg); }
+  30%  { transform: scale(.96) rotate(-2deg); }
+  42%  { transform: scale(1.1) rotate(1deg); }
+  88%  { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.12) translateY(-14px); }
+}
+@keyframes comboBreak {
+  0%   { opacity: 0; transform: scale(.7) translateY(-8px); }
+  20%  { opacity: 1; transform: scale(1.02) translateX(-6px); }
+  36%  { transform: translateX(6px); }
+  52%  { transform: translateX(-3px); }
+  70%  { opacity: .95; transform: translateX(0); }
+  100% { opacity: 0; transform: translateY(8px); }
+}
+@keyframes feverGlow {
+  0%   { opacity: 0; }
+  22%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ------------------------------------------------ juicy ingredient tap */
+.ingredient.pop { animation: ingredientSquash .3s cubic-bezier(.22, .9, .3, 1.25); }
+@keyframes ingredientSquash {
+  0%   { transform: scale(1, 1); }
+  34%  { transform: scale(.88, 1.15); }
+  68%  { transform: scale(1.06, .94); }
+  100% { transform: scale(1, 1); }
+}
+.tap-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff 0 28%, #ffd43b 48%, #ff922b00 72%);
+  animation: tapSpark .52s ease-out forwards;
+}
+@keyframes tapSpark {
+  0%   { opacity: 1; transform: translate(-50%, -50%) scale(.5); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0) * 36px), calc(-50% + var(--dy, .6) * 36px)) scale(0); }
+}
+.ingredient[data-used="true"] .tap-spark { display: none; }
+
+/* --------------------------------------------------- progressive speed */
+#speed-chip {
+  position: absolute;
+  z-index: 3;
+  top: 6px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 900;
+  letter-spacing: -.01em;
+  color: #2a1206;
+  background: #ffd76a;
+  box-shadow: 0 2px 0 #7a4a10;
+  pointer-events: none;
+}
+#speed-chip[hidden] { display: none !important; }
+#speed-chip[data-tier="2"] { background: #ffb457; color: #2c1205; }
+#speed-chip[data-tier="3"] { background: linear-gradient(#ff8a3d, #e4471f); color: #fff3dd; box-shadow: 0 2px 0 #651a0c; }
+[data-heat="good"] #speed-chip { background: #79e5b1; color: #0b3a29; box-shadow: 0 2px 0 #0c4a33; }
+
+/* --------------------------------------------- lobby server-rank tabs */
+.lobby-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.lobby-tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 11px;
+  color: #f6dcb8;
+  background: #4a2c33;
+  border: 1px solid #8a5a4b;
+  font-size: .88rem;
+  font-weight: 800;
+}
+.lobby-tab[aria-selected="true"] {
+  color: #3a2116;
+  background: linear-gradient(#ffe9a8, #e7c473);
+  border-color: #fff3c2;
+  box-shadow: inset 0 2px #fffbe0, 0 2px #6d3211;
+}
+.lobby-tab:focus-visible { outline: 3px solid var(--honey); outline-offset: 1px; }
+.lobby-board-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 0;
+  margin-bottom: 6px;
+}
+.lobby-server-note {
+  flex: 1 1 100%;
+  font-size: .84rem;
+  line-height: 1.4;
+  color: #ffd9a8;
+}
+.lobby-server-note[data-state="error"] { color: #ffb494; }
+.lobby-server-note[data-state="ready"] { color: #b8efcf; }
+.lobby-refresh {
+  flex: none;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 2px 10px;
+  margin-left: auto;
+  border-radius: 10px;
+  color: var(--honey);
+  background: #422b3e;
+  border: 1px solid #8a6486;
+  font-size: 1rem;
+}
+.lobby-refresh[hidden] { display: none; }
+.lobby-rows .server-me { border-radius: 10px; }
+.lobby-empty[data-state="loading"] { color: #ffd9a8; }
+
+/* ---------------------------------------------------- rotate guard */
+#rotate-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  text-align: center;
+  color: var(--paper);
+  background: radial-gradient(ellipse at 50% 30%, #6d3528, #1b1119 72%);
+}
+#rotate-guard[hidden] { display: none !important; }
+#rotate-guard:not([open]) { display: none !important; }
+#rotate-guard[open] { display: grid; }
+#rotate-guard .rotate-icon {
+  font-size: clamp(3rem, 16vh, 5rem);
+  line-height: 1;
+  animation: rotateNudge 2.2s ease-in-out infinite;
+}
+#rotate-guard h2 {
+  font-size: clamp(1.15rem, 4.6vw, 1.5rem);
+  color: var(--honey);
+  text-wrap: balance;
+}
+#rotate-guard p {
+  max-width: 26rem;
+  font-size: .95rem;
+  line-height: 1.45;
+  color: #ffe6c9;
+  word-break: keep-all;
+}
+#rotate-guard button {
+  min-height: 48px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  color: #3a2116;
+  background: linear-gradient(#ffe9a8, #e7c473);
+  box-shadow: 0 4px #6d3211;
+}
+@keyframes rotateNudge {
+  0%, 45%, 100% { transform: rotate(0); }
+  60% { transform: rotate(-90deg); }
+  85% { transform: rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combo-banner.show,
+  .combo-banner.fever.show,
+  .combo-banner.breaking.show,
+  #combo-layer.fever::before,
+  .ingredient.pop,
+  .tap-spark,
+  #rotate-guard .rotate-icon { animation: none !important; }
+  .combo-banner.show { opacity: 1; transform: none; }
+  .tap-spark { display: none; }
+}

@@ -63,9 +63,9 @@ if (-not $ApiId -or $ApiId -eq "None") {
 $ApiEndpoint = "https://${ApiId}.execute-api.${Region}.amazonaws.com"
 Write-Host "=== AWS 랭킹 API 배포 완료: $ApiEndpoint ==="
 
-# game.js의 RANK_API_URL 자동 교체
-$GameJs = Join-Path $ProjectDir "game.js"
-$content = Get-Content $GameJs -Raw -Encoding UTF8
-$updated = $content -replace "const RANK_API_URL = '[^']*';", "const RANK_API_URL = '$ApiEndpoint';"
-Set-Content -Path $GameJs -Value $updated -Encoding UTF8
-Write-Host "game.js RANK_API_URL 업데이트 완료!"
+# 게임 클라이언트의 랭킹 API 주소 교체 (www/index.html의 meta 태그)
+$IndexHtml = Join-Path $ProjectDir "www\index.html"
+$content = Get-Content $IndexHtml -Raw -Encoding UTF8
+$updated = $content -replace '<meta name="pocha-rank-api" content="[^"]*">', "<meta name=`"pocha-rank-api`" content=`"$ApiEndpoint`">"
+Set-Content -Path $IndexHtml -Value $updated -Encoding UTF8
+Write-Host "www/index.html 랭킹 API 주소 업데이트 완료: $ApiEndpoint"

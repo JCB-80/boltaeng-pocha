@@ -20,10 +20,22 @@ What it asserts, for every viewport in the list (portrait phones, a tablet, land
 pip install playwright
 playwright install chromium
 python3 tests/ui/slider_overlap_test.py      # or: npm run test:ui
+python3 tests/ui/gameplay_upgrade_test.py
 ```
 
 `CHROME_PATH=/path/to/chrome` runs it against an existing Chromium build.
 Screenshots from the last run land in `tests/ui/artifacts/` (git-ignored).
+
+`gameplay_upgrade_test.py` guards the six game-feel upgrades in a real browser:
+combo banner at 2/3/5+ with its gold bonus and break reset, the progressive
+slider curve and its ⚡ chip, ingredient squash-stretch + sparks + layered tap
+voices, the adaptive BGM rate following its target under 1.25x, the lobby's
+national-ranking tab (mocked API: GET rows, POST of the shift's sales, cache
+fallback offline, local fallback without cache), and the portrait guard on a
+touch phone held sideways.
+
+The ranking server itself is tested without a browser: `node --test
+rank-server/test.mjs` (or `npm run test:rank`).
 
 The app is served straight from `www/` through Playwright request interception,
 so no local web server or network access is needed.
