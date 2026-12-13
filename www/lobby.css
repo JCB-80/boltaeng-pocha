@@ -223,9 +223,16 @@
   flex: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   padding: 10px 4% 14px;
   box-shadow: 0 -3px 12px #190d1b70;
+}
+/* One row height for the account / tutorial / language controls. */
+#lobby .lobby-switch-account-btn,
+#lobby .lobby-tutorial-btn,
+#lobby .lobby-language {
+  min-height: 48px;
 }
 #lobby .lobby-language {
   width: 5.7rem;
@@ -253,6 +260,12 @@
   min-height: 54px;
   white-space: nowrap;
   font-size: 1.14rem;
+}
+@container lobby (max-width: 26rem) {
+  /* On 360px phones the account / tutorial / language row plus the play label
+     overflowed, cutting "Open stall" at the screen edge. Give the play button
+     its own full-width row instead. */
+  #lobby .lobby-play { flex: 1 0 100%; }
 }
 @container lobby (max-width: 15rem) {
   #lobby .lobby-language { width: 100%; }
