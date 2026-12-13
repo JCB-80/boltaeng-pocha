@@ -223,9 +223,16 @@
   flex: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   padding: 10px 4% 14px;
   box-shadow: 0 -3px 12px #190d1b70;
+}
+/* One row height for the account / tutorial / language controls. */
+#lobby .lobby-switch-account-btn,
+#lobby .lobby-tutorial-btn,
+#lobby .lobby-language {
+  min-height: 48px;
 }
 #lobby .lobby-language {
   width: 5.7rem;
