@@ -306,7 +306,7 @@ header {
 }
 #food {
   position: relative;
-  min-height: 0;
+  min-height: max(64px, 10cqh);
   flex: 1 1 0;
   width: min(68%, 250px);
   display: grid;
@@ -315,6 +315,29 @@ header {
   line-height: 1;
   filter: drop-shadow(0 10px 8px #100a13cc);
 }
+/* The plate on the pan must never collapse: a flex-basis of 0 in a short window
+   (landscape phone) used to leave #food 0px tall, so the food vanished. */
+[data-phase="mix"] #food { min-height: 0; }
+#plate-ready {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 7px;
+  height: 4px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #ffffff24;
+  pointer-events: none;
+}
+#plate-ready i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--mint, #9ff0cd);
+  border-radius: inherit;
+  transition: width .12s linear;
+}
+#app[data-cooling="true"] #food { opacity: .45; }
 #food > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 #pan:has(#food:not([hidden]))::before {
   content: '';
@@ -597,8 +620,66 @@ dialog button, select {
   margin-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ad-banner-height, 0px) + 12px);
   overflow-y: auto;
 }
-#settings { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
-#settings :is(h1,p,button) { grid-column: 1 / -1; }
+#settings[open], #result[open] { display: flex; flex-direction: column; gap: 10px; }
+#settings[open] { padding-block: 14px; }
+/* The grouped receipt is shorter than the screen: centre it instead of leaving
+   the lower half of the stall empty under it. */
+#result { margin-top: auto; margin-bottom: auto; }
+/* The help text can be longer than the window: it scrolls on its own so the
+   action buttons at the bottom stay inside the dialog at every size. */
+#settings-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #8b5544 #00000000;
+}
+/* More text below: fade the cut line so it reads as scrollable, not broken. */
+#settings-scroll[data-fade="true"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+}
+#settings-scroll > :is(p, button, details, #settings-tools) { grid-column: 1 / -1; }
+#settings-tools { display: grid; grid-template-columns: 1fr; gap: 8px; }
+#help-details { width: 100%; }
+#help-details summary {
+  cursor: pointer;
+  padding: 2px 0;
+  font-weight: 800;
+  color: var(--honey);
+  list-style-position: inside;
+}
+#help-details summary:focus-visible { outline: 3px solid var(--honey); outline-offset: 2px; }
+/* Folded guide: the pause screen never shows half a sentence at its edge. */
+#help-details:not([open]) #help-text { display: none; }
+#settings-actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid #ffffff1f;
+}
+#settings-actions #resume { grid-column: 1 / -1; }
+#settings-actions button { min-height: 42px; font-weight: 800; }
+/* Landscape phone: tighten the dialog and put the three actions in one row so
+   every setting and the actions fit without a scroll. */
+@container stall (max-height: 32rem) {
+  #settings[open] { padding: 12px 14px; gap: 8px; }
+  #settings-scroll { gap: 8px; }
+  #settings-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  #settings-actions #resume { grid-column: auto; }
+  #settings-actions button { min-height: 38px; padding-inline: 4px; font-size: .92rem; }
+  #settings-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  #settings-scroll button { min-height: 34px; font-size: .86rem; padding-inline: 4px; }
+  #help-text { line-height: 1.38; }
+}
 #help-text { line-height: 1.48; white-space: pre-line; }
 #totals {
   margin: 0 0 8px;
@@ -611,6 +692,18 @@ dialog button, select {
   border-radius: 12px;
 }
 #totals dd { text-align: right; font-weight: 900; margin: 0; }
+#totals .group {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid #2f1c241f;
+  font-size: .86rem;
+  font-weight: 850;
+  letter-spacing: .02em;
+  color: #6c4433;
+}
+#totals .group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+#totals .clean { grid-column: 1 / -1; color: #2c6b4f; font-weight: 850; }
 
 @container stall (max-height: 40rem) {
   .counter { padding: 5px 8px; }
@@ -645,6 +738,7 @@ dialog button, select {
   #tray { grid-template-columns: repeat(3,minmax(0,1fr)); }
   [data-phase="mix"] #pan-button { width: auto; padding-inline: 8px; }
   #settings { grid-template-columns: 1fr; }
+  #settings-scroll { grid-template-columns: 1fr; }
   #totals { display: block; }
 }
 /* Keep the full order visible during its brief preview. Hide decorative images
@@ -660,7 +754,7 @@ dialog button, select {
     margin-block: 4px 6px;
     padding: 5px;
   }
-  [data-phase="welcome"] #food, [data-phase="heat"] #food { flex: none; height: 10cqh; }
+  [data-phase="welcome"] #food, [data-phase="heat"] #food { flex: none; height: max(10cqh, 64px); }
   #tray { flex-basis: auto; }
   :is([data-phase="mix"],[data-phase="peek"]) .portrait { display: none; }
   #recipe, #recipe:has(li:nth-child(4):last-child) { grid-template-columns: 1fr; gap: 3px; }

@@ -22,6 +22,13 @@
     {name:['어려움','Hard','上級'], width:19, sweep:0.95}
   ];
   const duration=180;
+  // A served plate leaves the pan after this long. Without it a fast tap could
+  // take the next order in the same breath and a 3-minute shift ran to 120+
+  // plates with no pressure; the cooldown holds a good shift near 45–60 plates.
+  const SERVE_COOLDOWN=1.2;
+  // Guests only walk in on the clock now (no top-up after every serve) and a
+  // counter with three or more waiting loses a satisfaction point every 3s.
+  const WAIT_DRAIN_SEC=3;
   let guestLimit=Math.min(6,Math.max(2,Number(read('guestLimit'))||4));
 
   // Progressive speed curve: each served plate, each minute and a crowded
@@ -324,6 +331,7 @@
   };
   const blank=()=>({id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),speedVersion:5,
     startTier:ranking.board().me.tier,t:0,phase:'welcome',queue:[],next:1,arrival:7,active:null,
+    readyAt:0,waitDrain:0,
     lastSeen:Array(castSize).fill(0),lastTaste:{},streak:0,
     sweep:0,speedTier:1,speedup:1,
     fire:'normal',
@@ -423,8 +431,10 @@
     const variant=sprite%count;
     s.lastTaste[d]=variant;
     const isBeginner = tier === 0 && s.stats.served < 7;
-    const basePatience = isBeginner ? 62 : (level === 0 ? 56 : level === 1 ? 50 : 44);
-    const dynamicPatience = isBeginner ? 62 : Math.max(35, Math.round(basePatience - Math.min(6, tier * 1.5)));
+    // Patience starts at 55s and tightens by served plates to 35s: a busy
+    // counter now actually runs out of time while the player catches up.
+    const pressure = Math.min(1, Math.max(0, s.stats.served) / 30);
+    const dynamicPatience = isBeginner ? 55 : Math.round(55 - 20 * pressure);
     const g={n:s.next++,d,sprite,variant,end:s.t+dynamicPatience,held:false,maxPatience:dynamicPatience};
     s.queue.push(g);
     if(s.phase!=='welcome' && noteUntil<=s.t)
@@ -450,10 +460,22 @@
   function pick(){
     s.active=null;
     s.fire='normal';
-    while(s.queue.length<Math.min(2,guestLimit)) arrive();
+    // No refill here: guests arrive on the clock (arrivalGap), so serving
+    // quickly no longer spawns an endless queue of customers.
     enter('pick');
   }
+  const cooling=()=>s.t<(Number(s.readyAt)||0);
+  const coolLeft=()=>Math.max(0,(Number(s.readyAt)||0)-s.t);
+  // A guest only walks in on the timer. An empty counter is refilled quickly so
+  // the player is never left standing in front of nothing; a crowd thins out.
+  function arrivalGap(){
+    const crowded=s.queue.length>=Math.max(3,guestLimit-1);
+    if(s.queue.length===0) return rush()?2.4:3.0;
+    if(rush()) return crowded?3.4:2.4;
+    return crowded?4.4:(s.t<40?3.8:3.3);
+  }
   function startDish(g){
+    if(cooling())return;
     s.active=g.n;
     const rec=recipe(g).steps;
     const decoys=shuffle(Object.keys(items).filter(id=>!rec.includes(id)));
@@ -523,7 +545,7 @@
       playWrongTap();
       spawnServeEffect('💨 MISS!','miss');
       react(g,'😣');
-      const penalty=Math.min(5,s.stats.satisfaction);
+      const penalty=Math.min(8,s.stats.satisfaction);
       s.stats.satisfaction-=penalty;
       const feedback=penalty
         ?say('만족도 −'+penalty,'Satisfaction −'+penalty,'満足度 −'+penalty)
@@ -580,12 +602,17 @@
     const paid=(extra?'+'+earned+'G · '+say('불맛','Sear','香ばしさ')+' +'+extra+'G':
       '+₩'+amount.toLocaleString(langs[lang])+' · +'+earned+'G'+reward)+comboText;
     notice('good',tag(g.n)+' '+paid,2,extra||quick||comboBonus?'😍':'😊');
+    s.readyAt=s.t+SERVE_COOLDOWN;
     pick();
   }
   function choose(g, position) {
     if(!g) return;
     if(s.phase==='welcome'||s.phase==='pick'){
       if(s.active!==null) return;
+      if(cooling()){
+        notice('info',say('🍳 접시 준비 중…','🍳 Plating…','🍳 盛り付け中…'),1);
+        return;
+      }
       if(g.held)beginTiming(g);else startDish(g);
     }else if(s.phase==='heat' && g===active()) {
       serve(g,position);
@@ -625,7 +652,6 @@
     cutCombo();
     s.stats.leave+=lost.length;
     notice('bad',lost.map(g=>tag(g.n)).join('·')+say(' 대기 초과 · 이탈',' left · timed out',' 時間切れ · 退店'),2,'😤');
-    while(s.queue.length<Math.min(2,guestLimit))arrive();
     if(hadActive)pick();else {paint();save();}
   }
   // Only a named chef joins the shared board; an empty profile stays local.
@@ -653,18 +679,54 @@
     s.stats.best=best;
     write('best',String(best));
     paint();save();
-    $('totals').replaceChildren();
-    for(const [stat,value] of Object.entries(s.stats)){
-      const dt=document.createElement('dt'), dd=document.createElement('dd');
-      dt.textContent=translate(stat); dd.dataset.stat=stat; dd.textContent=value.toLocaleString(langs[lang]);
-      $('totals').append(dt,dd);
-    }
+    renderReceipt(best);
     const {me,tiers}=ranking.board();
     const title=say(...tiers[me.tier].name);
     put($('result-tier'), (me.tier>s.startTier?say('승급! ','Promoted! ','昇格！'):'')+
       title+' · '+say('누적 ','Total ','累計 ')+'₩'+me.total.toLocaleString(langs[lang]));
     $('result').showModal();
     syncServerRank();
+  }
+  // Grouped receipt: takings first, then only the mistakes that happened.
+  // The old list printed "매출" and "최고 매출" with the same number side by side
+  // and a row of zeros (불맛 팁 0, 태움 0 …), which read as clutter.
+  function renderReceipt(best){
+    const totals=$('totals');
+    totals.replaceChildren();
+    const row=(stat,value,money=false)=>{
+      const dt=document.createElement('dt'), dd=document.createElement('dd');
+      dt.textContent=translate(stat);
+      dd.dataset.stat=stat;
+      dd.textContent=money?'₩'+value.toLocaleString(langs[lang]):value.toLocaleString(langs[lang]);
+      totals.append(dt,dd);
+    };
+    const group=label=>{
+      const dt=document.createElement('dt');
+      dt.className='group';
+      dt.textContent=label;
+      totals.append(dt);
+    };
+    group(say('영업 성과','This shift','今夜の成績'));
+    row('served',s.stats.served);
+    row('combo',s.stats.combo);
+    row('income',s.stats.income,true);
+    if(best>s.stats.income)row('best',best,true);
+    if(s.stats.comboBonus>0)row('comboBonus',s.stats.comboBonus);
+    if(s.stats.fever>0)row('fever',s.stats.fever);
+    if(s.stats.extra>0)row('extra',s.stats.extra);
+    row('satisfaction',s.stats.satisfaction);
+    if(s.stats.coins>0)row('coins',s.stats.coins);
+    group(say('실수와 손해','Slips','ミスと損失'));
+    const slips=[['miss',s.stats.miss],['wrong',s.stats.wrong],['mistake',s.stats.mistake],
+      ['burn',s.stats.burn],['leave',s.stats.leave],['complaint',s.stats.complaint||0]]
+      .filter(([,value])=>value>0);
+    if(slips.length)for(const [stat,value] of slips)row(stat,value);
+    else{
+      const dt=document.createElement('dt'), dd=document.createElement('dd');
+      dt.className='clean';
+      dt.textContent='✓ '+say('실수 없이 마감!','Closed without a slip!','ミスなしで閉店！');
+      totals.append(dt,dd);
+    }
   }
   function tick(){
     const now=performance.now(), dt=(now-previous)/1000;
@@ -680,10 +742,19 @@
     s.t=Math.min(duration,s.t+dt);
     if(s.t>=duration-1e-7){s.t=duration; end();return;}
     expireGuests();
+    // Three or more people waiting means the room starts to sour.
+    if(s.queue.length>=3){
+      s.waitDrain=(Number(s.waitDrain)||0)+dt;
+      while(s.waitDrain>=WAIT_DRAIN_SEC&&s.stats.satisfaction>0){
+        s.waitDrain-=WAIT_DRAIN_SEC;
+        s.stats.satisfaction--;
+        if(s.stats.satisfaction%10===0&&noteUntil<=s.t)
+          notice('bad',say('대기 길어짐 · 만족도 '+s.stats.satisfaction,'Long wait · satisfaction '+s.stats.satisfaction,'待ち行列 · 満足度 '+s.stats.satisfaction),1.4,'😥');
+      }
+      if(s.stats.satisfaction<=0)s.waitDrain=0;
+    }else s.waitDrain=0;
     if(s.t>=s.arrival){
-      const normalGap=s.t<45?10.5:9;
-      const rushGap=s.queue.length>=guestLimit?3:s.queue.length>=3?4.8:6.2;
-      s.arrival=s.t+(rush()?rushGap:normalGap);
+      s.arrival=s.t+arrivalGap();
       if(s.queue.length<guestLimit){
         arrive();
         if(s.phase==='pick')paint();else drawLine();
@@ -774,11 +845,30 @@
     }
     hud();
   }
-  const pickPrompt=()=>rush()&&s.queue.length>=3
+  const pickPrompt=()=>!s.queue.length
+    ?say('손님을 기다리는 중…','Waiting for guests…','お客さんを待っています…')
+    :rush()&&s.queue.length>=3
     ?say('주문 밀림! 어느 손님부터?','Rush! Who’s next?','混雑中！次はどのお客さん？')
     :say('어느 손님부터 할까요?','Who’s next?','次はどのお客さん？');
+  // The plating cooldown shows as a thin bar on the pan while the next order
+  // cannot be taken yet, so the wait reads as part of the cooking.
+  function hudCooldown(){
+    const left=coolLeft(), on=left>0;
+    const bar=$('plate-ready');
+    if(bar){
+      if(bar.hidden===on)bar.hidden=!on;
+      const fill=bar.firstElementChild;
+      if(fill)fill.style.width=(on?(1-left/SERVE_COOLDOWN)*100:0).toFixed(1)+'%';
+    }
+    const app=$('app');
+    const state=String(on);
+    if(app.dataset.cooling!==state)app.dataset.cooling=state;
+    if(s.phase==='pick')put($('prompt'),on
+      ?say('🍳 접시 준비 중…','🍳 Plating…','🍳 盛り付け中…')
+      :pickPrompt());
+  }
   function hud(){
-    if(s.phase==='pick')put($('prompt'),pickPrompt());
+    hudCooldown();
     const seconds=Math.ceil(duration-s.t);
     put($('time'),Math.floor(seconds/60).toString().padStart(2,'0')+':'+(seconds%60).toString().padStart(2,'0'));
     put($('income'),s.stats.income.toLocaleString(langs[lang]));
@@ -920,10 +1010,11 @@
       showFood('🍽️');
       title=phase==='welcome'
         ?say('취향대로 조리 → 초록에 손님 터치','Cook to taste → tap on green','好みに合わせて調理 → 緑でタップ')
-        :say('절반 이상 남으면 팁','Half the wait left earns a tip','残り半分以上でチップ');
+        :next?say('절반 이상 남으면 팁','Half the wait left earns a tip','残り半分以上でチップ')
+          :say('손님 오는 중…','Guests on the way…','お客さんが来ます…');
       prompt=phase==='welcome'?say('손님을 눌러 주문을 보세요','Tap a guest to see the order.','お客さんをタップして注文を見る')
         :pickPrompt();
-      action=tag(next.n)+' '+(next.held?say('접시 꺼내기','Pick up','取出す'):say('주문 받기','Take order','注文を見る'));
+      action=next?tag(next.n)+' '+(next.held?say('접시 꺼내기','Pick up','取出す'):say('주문 받기','Take order','注文を見る')):'';
     }else if(phase==='peek'){
       title=tag(g.n)+' '+say(...d.name)+' · '+say(...levels[d.level].name);
       const tip=charTip(g);
@@ -1004,7 +1095,8 @@
     oneLap:['강불 · 1왕복','High · 1 lap','強火 · 1往復'],
     extra:['포함된 불맛 팁','Sear tips included','強火チップ内訳'],
     lobby:['로비 · 순위','Lobby · Rank','ロビー · 順位'],now:['지금!','Now!','今！'],
-    help:['밤 포차 · 게임 방법','Night stall · How to play','夜屋台 · 遊び方'],
+    help:['볼탱이 포차 · 게임 방법','Boltaeng stall · How to play','ボルテン屋台 · 遊び方'],
+    helpSummary:['게임 방법 자세히 보기','Show the full rules','遊び方を詳しく見る'],
     language:['언어','Language','言語'],resume:['계속하기','Resume','再開'],
     restart:['처음부터','Start over','初めから'],retry:['한 번 더','Play again','もう一度'],
     pause:['일시정지 및 설정','Pause and settings','一時停止と設定'],
@@ -1038,9 +1130,9 @@
     put($('result-title'),say('오늘 밤 영수증','Tonight’s receipt','今夜のレシート'));
     window.pochaAuth?.applyNoAdsUI?.();
     put($('help-text'),say(
-      '3분 동안 손님 번호와 조리 순서를 기억하세요. 구이와 볶음은 보통불로 시작해요. 🔥 주문에서 강불을 고르면 불맛 팁을 더 받아요. 조리 중 ↻로 다시 보고 불을 바꿀 수 있어요.\n\n‘지금!’이 뜨면 주문한 손님을 누르세요. 타이밍을 놓칠 때마다 이번 영업의 고객 만족도 5점이 깎여요. 강불은 보류할 수 없고 한 왕복을 놓치면 타요. 태우거나 손님이 떠나면 콤보가 끊겨요. 재료 실수는 대기 −2초. 절반 이상 남기면 빠른 서빙 팁도 붙어요. 2·3연속은 +10%·+20%, 5연속부터는 피버 +30% 콤보 팁! 서빙할수록 슬라이더와 배경음악이 빨라지고, 로비에서 전국 랭킹도 확인할 수 있어요.',
-      'Remember the guest and steps for 3 minutes. Grills and stir-fries default to normal heat. For 🔥 orders, high heat earns a sear tip. Use ↻ to review or change heat.\n\nTap the right guest on “Now!” Each missed timing costs 5 satisfaction points for this shift. High heat burns after one round trip and cannot be held. Burns and departures break your streak. Wrong steps cost 2s. Half the wait left earns a quick tip. Combos pay +10% at 2, +20% at 3 and a 30% fever tip from 5. The slider — and the music — speed up as you serve, and the lobby shows the national ranking.',
-      '3分間の営業。番号と手順を覚えましょう。焼き物・炒め物は中火から。🔥の注文は強火で追加チップ。↻で手順の確認と火力の変更ができます。\n\n「今！」で注文したお客さんをタップ。タイミングを外すたび今回の満足度が5点下がります。強火では取り置きできず、針が1往復すると焦げます。焦げや退店で連続記録が途切れます。ミスで待ち時間が2秒減り、残り半分以上で早さのチップが付きます。2連続+10%・3連続+20%・5連続からフィーバー+30%のコンボチップ！提供するほどスライダーと音楽が速くなり、ロビーで全国ランキングも見られます。'));
+      '3분 동안 손님 번호와 조리 순서를 기억하세요. 구이와 볶음은 보통불로 시작해요. 🔥 주문에서 강불을 고르면 불맛 팁을 더 받아요. 조리 중 ↻로 다시 보고 불을 바꿀 수 있어요.\n\n‘지금!’이 뜨면 주문한 손님을 누르세요. 타이밍을 놓칠 때마다 이번 영업의 고객 만족도 8점이 깎여요. 손님 인내심은 영업이 진행될수록 55초에서 35초로 줄고, 3명 이상 기다리게 두면 만족도가 3초마다 1씩 떨어져요. 접시를 내면 1.2초 동안은 다음 주문을 받을 수 없어요. 강불은 보류할 수 없고 한 왕복을 놓치면 타요. 태우거나 손님이 떠나면 콤보가 끊겨요. 재료 실수는 대기 −2초. 절반 이상 남기면 빠른 서빙 팁도 붙어요. 2·3연속은 +10%·+20%, 5연속부터는 피버 +30% 콤보 팁! 서빙할수록 슬라이더와 배경음악이 빨라지고, 로비에서 전국 랭킹도 확인할 수 있어요.',
+      'Remember the guest and steps for 3 minutes. Grills and stir-fries default to normal heat. For 🔥 orders, high heat earns a sear tip. Use ↻ to review or change heat.\n\nTap the right guest on “Now!” Each missed timing costs 8 satisfaction points for this shift. Patience shrinks from 55s to 35s as the shift goes on, and leaving three or more guests waiting drains satisfaction by 1 every 3s. A served plate needs 1.2s on the pan before the next order. High heat burns after one round trip and cannot be held. Burns and departures break your streak. Wrong steps cost 2s. Half the wait left earns a quick tip. Combos pay +10% at 2, +20% at 3 and a 30% fever tip from 5. The slider — and the music — speed up as you serve, and the lobby shows the national ranking.',
+      '3分間の営業。番号と手順を覚えましょう。焼き物・炒め物は中火から。🔥の注文は強火で追加チップ。↻で手順の確認と火力の変更ができます。\n\n「今！」で注文したお客さんをタップ。タイミングを外すたび今回の満足度が8点下がります。お客さんの待ち時間は営業が進むほど55秒から35秒に縮み、3人以上待たせると3秒ごとに満足度が1下がります。提供後は1.2秒間、次の注文を受けられません。強火では取り置きできず、針が1往復すると焦げます。焦げや退店で連続記録が途切れます。ミスで待ち時間が2秒減り、残り半分以上で早さのチップが付きます。2連続+10%・3連続+20%・5連続からフィーバー+30%のコンボチップ！提供するほどスライダーと音楽が速くなり、ロビーで全国ランキングも見られます。'));
   }
   function setFire(fire){
     if(s.phase!=='peek'||!canSear(active()))return;
@@ -1067,19 +1159,42 @@
     click(()=>{if(s.phase==='heat'&&active())serve(active(),pos)});
   };
   $('retry').onclick=fresh;
-  $('pause').onclick=()=>{tick();if(s.phase!=='end')$('settings').showModal()};
+  // The help text scrolls inside the dialog; fade its bottom edge so a clipped
+  // line reads as "more below" instead of a broken sentence.
+  function syncSettingsFade(){
+    const box=$('settings-scroll');
+    if(!box)return;
+    const more=box.scrollHeight-box.clientHeight-box.scrollTop>4;
+    if(box.dataset.fade!==String(more))box.dataset.fade=String(more);
+  }
+  // The full guide is long enough to overflow any phone dialog, so the pause
+  // screen starts with it folded: title, settings and the three actions fit
+  // whole at every size, and the rules are one tap away.
+  function foldHelp(){
+    const details=$('help-details');
+    if(details)details.open=false;
+  }
+  if($('settings-scroll')){
+    $('settings-scroll').addEventListener('scroll',syncSettingsFade,{passive:true});
+    window.addEventListener('resize',syncSettingsFade);
+  }
+  $('pause').onclick=()=>{
+    tick();
+    foldHelp();
+    if(s.phase!=='end')$('settings').showModal();
+    requestAnimationFrame(syncSettingsFade);
+  };
   $('resume').onclick=()=>{$('settings').close();previous=performance.now()};
   $('restart').onclick=fresh;
   $('result').oncancel=e=>e.preventDefault();
   $('language').onchange=()=>{
     lang=langs.indexOf($('language').value);
-    write('lang',langs[lang]);noteUntil=0;textUI();paint();
+    write('lang',langs[lang]);noteUntil=0;textUI();paint();syncSettingsFade();
   };
   if($('guest-limit')){
     $('guest-limit').onchange=()=>{
       guestLimit=Math.min(6,Math.max(2,Number($('guest-limit').value)||4));
       write('guestLimit',String(guestLimit));
-      while(s.queue.length<Math.min(2,guestLimit))arrive();
       paint();
     };
   }
@@ -1100,7 +1215,12 @@
     if(document.hidden && fxAudioCtx && fxAudioCtx.state==='running'){
       fxAudioCtx.suspend().catch(()=>{});
     }
-    if(!inLobby && document.hidden && !['welcome','end'].includes(s.phase)){save(); if(!$('settings').open)$('settings').showModal()}
+    if(!inLobby && document.hidden && !['welcome','end'].includes(s.phase)){
+      save();
+      foldHelp();
+      if(!$('settings').open)$('settings').showModal();
+      requestAnimationFrame(syncSettingsFade);
+    }
   });
   window.addEventListener('pagehide',()=>{if(!inLobby)save()});
   textUI();
@@ -1108,7 +1228,7 @@
     try{
       const saved=JSON.parse(read('run'));
       if(!saved?.id||!['pick','peek','mix','heat'].includes(saved.phase)||!(saved.t>=0&&saved.t<duration)
-        ||!saved.queue.length||saved.queue.length>6
+        ||saved.queue.length>6
         ||saved.lastSeen?.length!==castSize||!saved.lastTaste
         ||!saved.queue.every(c=>Number.isInteger(c.n)&&Number.isInteger(c.sprite)&&c.sprite>=0&&c.sprite<castSize&&dishes[c.d]?.variants[c.variant])
         ||new Set(saved.queue.map(g=>g.sprite)).size!==saved.queue.length)return false;
@@ -1127,6 +1247,8 @@
       if(!Number.isFinite(saved.stats.satisfaction))saved.stats.satisfaction=100;
       if(!Number.isFinite(saved.stats.comboBonus))saved.stats.comboBonus=0;
       if(!Number.isFinite(saved.stats.fever))saved.stats.fever=0;
+      if(!Number.isFinite(saved.readyAt))saved.readyAt=0;
+      if(!Number.isFinite(saved.waitDrain))saved.waitDrain=0;
       s=saved;
       if(s.phase!=='pick'&&!active())return false;
       if(!Number.isFinite(s.sweep)||s.sweep<=0){
@@ -1210,6 +1332,11 @@
       phase: s.phase,
       time: Number(s.t.toFixed(2)),
       served: s.stats.served,
+      satisfaction: s.stats.satisfaction,
+      queue: s.queue.map(g=>({n:g.n,left:left(g),patience:g.maxPatience||dish(g).patience})),
+      readyIn: Number(coolLeft().toFixed(2)),
+      cooling: cooling(),
+      nextArrivalIn: Number(Math.max(0, s.arrival - s.t).toFixed(2)),
       streak: s.streak,
       bestStreak: s.stats.combo,
       fever: s.stats.fever || 0,

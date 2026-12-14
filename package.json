@@ -4,8 +4,9 @@
   "description": "",
   "main": "game.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "test:ui": "python3 tests/ui/slider_overlap_test.py && python3 tests/ui/gameplay_upgrade_test.py",
+    "test": "npm run test:ui && npm run test:rank",
+    "test:ui": "python3 tests/ui/slider_overlap_test.py && python3 tests/ui/balance_and_layout_test.py && python3 tests/ui/gameplay_upgrade_test.py",
+    "test:shift": "POCHA_FULL_SHIFT=1 python3 tests/ui/balance_and_layout_test.py",
     "test:rank": "node --test rank-server/test.mjs"
   },
   "keywords": [],
