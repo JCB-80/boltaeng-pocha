@@ -5,13 +5,15 @@
   const profileKey = prefix + 'profile:';
   const saleKey = prefix + 'sale:';
   const defaultId = 'default';
+  // Thresholds are a cumulative business, not one good night: the old ladder
+  // (달인 at ₩150,000) promoted three tiers after a single 3-minute shift.
   const tiers = [
     {name: ['하수', 'Beginner', '初心者'], min: 0},
-    {name: ['중수', 'Cook', '中級者'], min: 10000},
-    {name: ['고수', 'Expert', '上級者'], min: 50000},
-    {name: ['달인', 'Master', '達人'], min: 150000},
-    {name: ['수석 셰프', 'Head Chef', '料理長'], min: 300000},
-    {name: ['마스터 셰프', 'Master Chef', 'マスターシェフ'], min: 500000}
+    {name: ['중수', 'Cook', '中級者'], min: 50000},
+    {name: ['고수', 'Expert', '上級者'], min: 250000},
+    {name: ['달인', 'Master', '達人'], min: 750000},
+    {name: ['수석 셰프', 'Head Chef', '料理長'], min: 1500000},
+    {name: ['마스터 셰프', 'Master Chef', 'マスターシェフ'], min: 3000000}
   ];
 
   function validName(raw) {

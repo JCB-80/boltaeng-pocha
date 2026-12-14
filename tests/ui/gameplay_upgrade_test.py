@@ -49,7 +49,18 @@ async def banner(page):
 
 
 async def tap_first_guest_open_order(page):
-    """Guest -> recipe -> '외웠어요' -> mix phase (returns the recipe steps)."""
+    """Guest -> recipe -> '외웠어요' -> mix phase (returns the recipe steps).
+
+    Waits out the plating cooldown (1.2s after a serve) and, when the counter is
+    empty, the next guest's arrival — the game no longer refills it on serve.
+    """
+    for _ in range(300):
+        state = await snap(page)
+        has_guest = await page.evaluate(
+            "() => !!document.querySelector('#queue .guest')")
+        if state and not state["cooling"] and has_guest:
+            break
+        await page.wait_for_timeout(30)
     await page.evaluate("() => document.querySelector('#queue .guest').click()")
     await page.wait_for_timeout(320)
     steps = await page.evaluate(

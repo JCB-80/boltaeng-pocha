@@ -99,6 +99,11 @@ class Report:
             print(f"  FAIL {label} — {detail}")
         return ok
 
+    def note(self, key, value):
+        print(f"  note {key} = {value}")
+        self.notes = getattr(self, "notes", {})
+        self.notes[key] = value
+
     def passed(self):
         return not self.failures
 
