@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>둠게이트 (DoomGate) — 계정·데이터 삭제 요청 · Account Deletion</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif; max-width: 760px; margin: 32px auto; padding: 0 18px 48px; line-height: 1.75; color: #1c1b22; word-break: keep-all; letter-spacing: -0.01em; }
+    h1 { font-size: 24px; border-bottom: 3px solid #006CE6; padding-bottom: 10px; margin-bottom: 6px; }
+    h2 { font-size: 18px; margin-top: 28px; padding-left: 10px; border-left: 4px solid #006CE6; }
+    h3 { font-size: 15px; margin-top: 16px; }
+    .meta { color: #5b5870; font-size: 13px; margin: 4px 0 20px; }
+    .callout { background: #f1f6ff; border: 1px solid #bcd4ff; border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 14px; }
+    th, td { border: 1px solid #d7dce8; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #eaf1ff; font-weight: 700; }
+    ol, ul { padding-left: 22px; }
+    li { margin: 4px 0; }
+    a { color: #0050b3; }
+    footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #d7dce8; font-size: 13px; color: #5b5870; }
+    section { margin-top: 44px; }
+    hr { border: 0; border-top: 1px dashed #bcd4ff; margin: 40px 0; }
+  </style>
+</head>
+<body>
+  <h1>둠게이트 계정 및 데이터 삭제 요청</h1>
+  <p class="meta">앱: 둠게이트 (DoomGate) — Android 패키지 <code>com.jcb80.doomgate</code> · iOS 번들 <code>com.jcb80.doomgate</code> · 개발자: 하만코리아 (HamanKorea)</p>
+
+  <div class="callout">
+    <b>한눈에 보기</b> — 「둠게이트」는 <b>Google · Apple · 카카오 로그인으로만</b> 이용하는 3D 전략 디펜스 게임입니다(게스트 모드 없음).
+    계정과 게임 기록은 앱 내 <b>[계정 삭제 요청]</b> 메뉴 또는 <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a>로 언제든 삭제를 요청할 수 있습니다. 요청을 확인한 뒤 지체 없이(영업일 기준 3일 이내) 삭제하고 회신해 드립니다.
+  </div>
+
+  <h2>1. 계정 삭제 요청 방법</h2>
+  <ol>
+    <li><b>앱에서 요청</b> — 둠게이트 앱 → 설정 → <b>[계정 삭제 요청]</b>을 누르면 계정 삭제 요청이 접수됩니다.</li>
+    <li><b>또는 메일로 요청</b> — <a href="mailto:contact@hamankorea.me?subject=%5B둠게이트%5D%20계정%20삭제%20요청">contact@hamankorea.me</a>로 제목을 <b>[둠게이트] 계정 삭제 요청</b>으로 하여 메일을 보내 주세요. 본문에 로그인에 사용한 소셜 계정(Google · Apple · 카카오)과 닉네임을 적어 주시면 됩니다.</li>
+    <li><b>본인 확인 및 처리</b> — 로그인 제공자와 계정 기준으로 요청을 확인한 뒤 지체 없이(영업일 기준 3일 이내) 삭제하고, 처리 완료를 알려드립니다.</li>
+  </ol>
+  <p>앱 내 <b>로그아웃</b> 또는 <b>앱 삭제</b> 시 기기에 저장된 설정·최근 기록이 삭제됩니다.</p>
+
+  <h2>2. 삭제되는 데이터</h2>
+  <table>
+    <tr><th>데이터</th><th>내용</th><th>처리</th></tr>
+    <tr><td>계정 식별자</td><td>로그인 후 인증 서비스(Supabase Auth)가 발급하는 사용자 UUID, 로그인 제공자 구분(google · apple · kakao)</td><td>삭제 요청 처리 시 즉시 삭제</td></tr>
+    <tr><td>닉네임</td><td>이용자가 직접 입력한 공개 닉네임</td><td>삭제 요청 처리 시 즉시 삭제</td></tr>
+    <tr><td>게임 플레이 내용</td><td>전장별 진행·클리어 기록, 웨이브·난이도 기록, 보유 다이아·재화, 영웅·외형·장비, 명예 기록, 랭킹 정보</td><td>삭제 요청 처리 시 즉시 삭제</td></tr>
+    <tr><td>계정 삭제 요청 기록</td><td>삭제 요청 상태·요청 시각</td><td>요청 처리 완료 시 삭제</td></tr>
+    <tr><td>기기 내 저장 정보</td><td>로컬 저장 게임 설정·사운드·최근 기록 (기기 저장소)</td><td>로그아웃 또는 앱 삭제 시 즉시 삭제</td></tr>
+  </table>
+
+  <h2>3. 보관 기간 및 예외</h2>
+  <ul>
+    <li>삭제 요청이 처리되면 위 데이터는 지체 없이 파기하며, 별도로 추가 보관하지 않습니다.</li>
+    <li>예외 — <b>구매·환불 정보</b>(광고 제거 상품의 구매·영수증 검증 결과, 거래 식별자): 관련 법령 및 스토어(Google Play · App Store) 정책이 정한 기간 동안 보관 후 파기합니다.</li>
+    <li>Google AdMob SDK가 수집하는 광고 ID · 기기 정보 · 광고 상호작용 정보는 Google의 개인정보처리방침에 따라 처리되며, 이용자는 기기 설정에서 광고 ID를 재설정하거나 삭제할 수 있습니다.</li>
+  </ul>
+
+  <h2>4. 문의</h2>
+  <p>하만코리아 · 대표 조철범 · 사업자등록번호 203-12-96262 · 충남 아산시<br />
+  이메일: <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> · <a href="https://hamankorea.me/contact/">https://hamankorea.me/contact/</a><br />
+  개인정보처리방침: <a href="privacy.html">둠게이트 개인정보처리방침</a></p>
+
+  <footer>하만코리아 · 대표 조철범 · 사업자등록번호 203-12-96262 · 충남 아산시 · contact@hamankorea.me</footer>
+
+  <hr />
+
+  <section id="en" lang="en">
+    <h1>DoomGate — Account &amp; Data Deletion Request</h1>
+    <p class="meta">App: DoomGate (둠게이트) — Android package <code>com.jcb80.doomgate</code> · iOS bundle <code>com.jcb80.doomgate</code> · Developer: HamanKorea</p>
+    <div class="callout">
+      <b>At a glance</b> — DoomGate is a 3D strategy defense game that can only be used by signing in with <b>Google, Apple, or Kakao</b> (no guest mode). You can request deletion of your account and game records at any time via <b>[Request account deletion]</b> in the app or at <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a>. We verify the request and delete the data without delay (within 3 business days) and reply by email.
+    </div>
+    <h2>1. How to request account deletion</h2>
+    <ol>
+      <li><b>In the app</b> — DoomGate → Settings → <b>[Request account deletion]</b>.</li>
+      <li><b>Or by email</b> — send an email to <a href="mailto:contact@hamankorea.me?subject=%5BDoomGate%5D%20Account%20deletion%20request">contact@hamankorea.me</a> with the subject <b>[DoomGate] Account deletion request</b>. Mention the social account you signed in with (Google, Apple, or Kakao) and your nickname.</li>
+      <li><b>Verification and processing</b> — we confirm the request by sign-in provider and account, delete the data without delay (within 3 business days), and confirm the completion.</li>
+    </ol>
+    <p><b>Signing out</b> or <b>uninstalling the app</b> deletes locally stored settings and recent records on your device.</p>
+    <h2>2. Data that is deleted</h2>
+    <table>
+      <tr><th>Data</th><th>Details</th><th>Handling</th></tr>
+      <tr><td>Account identifier</td><td>User UUID issued by our authentication service (Supabase Auth) after sign-in, and the sign-in provider type (google · apple · kakao)</td><td>Deleted immediately upon processing</td></tr>
+      <tr><td>Nickname</td><td>The public nickname you entered</td><td>Deleted immediately upon processing</td></tr>
+      <tr><td>Gameplay content</td><td>Campaign progress and clears, wave/difficulty records, diamonds and currencies, heroes/cosmetics/equipment, honor records, leaderboard data</td><td>Deleted immediately upon processing</td></tr>
+      <tr><td>Deletion request record</td><td>Request status and time</td><td>Deleted when the request is processed</td></tr>
+      <tr><td>On-device data</td><td>Local game settings, sound, recent records (device storage)</td><td>Deleted on sign-out or app deletion</td></tr>
+    </table>
+    <h2>3. Retention period and exceptions</h2>
+    <ul>
+      <li>Once processed, the data above is destroyed without delay and no additional copies are kept.</li>
+      <li>Exception — <b>purchase and refund data</b> (purchase/receipt verification results and transaction identifiers for the ad-removal product) is kept for the period required by applicable law and store (Google Play · App Store) policy, then destroyed.</li>
+      <li>Advertising ID, device information, and ad interaction data collected by the Google AdMob SDK are handled under Google's privacy policy; you can reset or delete the advertising ID in your device settings.</li>
+    </ul>
+    <h2>4. Contact</h2>
+    <p>HamanKorea · Representative Chulbum Jo · Business Registration No. 203-12-96262 · Asan-si, Chungcheongnam-do, Republic of Korea<br />
+    Email: <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> · <a href="https://hamankorea.me/contact/">https://hamankorea.me/contact/</a><br />
+    Privacy Policy: <a href="privacy.html">DoomGate Privacy Policy</a></p>
+  </section>
+
+  <hr />
+
+  <section id="ja" lang="ja">
+    <h1>ドゥームゲート — アカウント・データ削除の申請</h1>
+    <p class="meta">アプリ: ドゥームゲート (DoomGate / 둠게이트) — Android パッケージ <code>com.jcb80.doomgate</code> · iOS バンドル <code>com.jcb80.doomgate</code> · 開発者: HamanKorea</p>
+    <div class="callout">
+      <b>概要</b> — 「ドゥームゲート」は <b>Google・Apple・Kakao のいずれかのログイン</b>でのみ利用できる 3D 戦略ディフェンスゲームです（ゲストモードなし）。アカウントとゲーム記録はアプリ内の <b>[アカウント削除依頼]</b> または <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> までいつでも削除をご依頼いただけます。確認後、遅滞なく（3 営業日以内に）削除し、ご連絡します。
+    </div>
+    <h2>1. アカウント削除の申請方法</h2>
+    <ol>
+      <li><b>アプリから申請</b> — ドゥームゲート → 設定 → <b>[アカウント削除依頼]</b>。</li>
+      <li><b>メールで申請</b> — <a href="mailto:contact@hamankorea.me?subject=%5B%E3%83%89%E3%82%A5%E3%83%BC%E3%83%A0%E3%82%B2%E3%83%BC%E3%83%88%5D%20%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E5%89%8A%E9%99%A4%E4%BE%9D%E9%A0%BC">contact@hamankorea.me</a> に件名 <b>[ドゥームゲート] アカウント削除依頼</b> でメールを送信してください。ログインに使用したアカウント（Google・Apple・Kakao）とニックネームをご記載ください。</li>
+      <li><b>本人確認と処理</b> — ログイン提供者とアカウントを基準に確認後、遅滞なく（3 営業日以内に）削除し、完了をご連絡します。</li>
+    </ol>
+    <h2>2. 削除されるデータ</h2>
+    <table>
+      <tr><th>データ</th><th>内容</th><th>処理</th></tr>
+      <tr><td>アカウント識別子</td><td>ログイン後、認証サービス（Supabase Auth）が発行するユーザー UUID、ログイン提供者の区分（google · apple · kakao）</td><td>削除処理時に直ちに削除</td></tr>
+      <tr><td>ニックネーム</td><td>利用者が入力した公開ニックネーム</td><td>削除処理時に直ちに削除</td></tr>
+      <tr><td>ゲームプレイ内容</td><td>戦場ごとの進行・クリア記録、ウェーブ・難易度記録、所持ダイヤ・通貨、英雄・外見・装備、名誉記録、ランキング情報</td><td>削除処理時に直ちに削除</td></tr>
+      <tr><td>削除依頼の記録</td><td>依頼の状態・依頼日時</td><td>処理完了時に削除</td></tr>
+      <tr><td>端末内保存データ</td><td>ローカル保存の設定・サウンド・最近の記録（端末ストレージ）</td><td>ログアウトまたはアプリ削除で直ちに削除</td></tr>
+    </table>
+    <h2>3. 保管期間と例外</h2>
+    <ul>
+      <li>削除処理後、上記のデータは遅滞なく破棄し、別途保管はしません。</li>
+      <li>例外 — <b>購入・返金情報</b>（広告削除商品の購入・レシート検証結果、取引識別子）: 関連法令およびストア（Google Play · App Store）ポリシーが定める期間保管した後に破棄します。</li>
+      <li>Google AdMob SDK が収集する広告 ID・端末情報・広告インタラクション情報は Google のプライバシーポリシーに従って処理されます。端末の設定から広告 ID をリセット・削除できます。</li>
+    </ul>
+    <h2>4. お問い合わせ</h2>
+    <p>HamanKorea · 代表 チョ・チョルボム · 事業者登録番号 203-12-96262 · 大韓民国 忠清南道 牙山市<br />
+    メール: <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> · <a href="https://hamankorea.me/contact/">https://hamankorea.me/contact/</a><br />
+    プライバシーポリシー: <a href="privacy.html">ドゥームゲート プライバシーポリシー</a></p>
+  </section>
+</body>
+</html>

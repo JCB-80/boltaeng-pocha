@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>다시봄 (DasiBom) — 계정·데이터 삭제 요청 · Account Deletion</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif; max-width: 760px; margin: 32px auto; padding: 0 18px 48px; line-height: 1.75; color: #1c1b22; word-break: keep-all; letter-spacing: -0.01em; }
+    h1 { font-size: 24px; border-bottom: 3px solid #006CE6; padding-bottom: 10px; margin-bottom: 6px; }
+    h2 { font-size: 18px; margin-top: 28px; padding-left: 10px; border-left: 4px solid #006CE6; }
+    h3 { font-size: 15px; margin-top: 16px; }
+    .meta { color: #5b5870; font-size: 13px; margin: 4px 0 20px; }
+    .callout { background: #f1f6ff; border: 1px solid #bcd4ff; border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 14px; }
+    th, td { border: 1px solid #d7dce8; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #eaf1ff; font-weight: 700; }
+    ol, ul { padding-left: 22px; }
+    li { margin: 4px 0; }
+    a { color: #0050b3; }
+    footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #d7dce8; font-size: 13px; color: #5b5870; }
+    section { margin-top: 44px; }
+    hr { border: 0; border-top: 1px dashed #bcd4ff; margin: 40px 0; }
+  </style>
+</head>
+<body>
+  <h1>다시봄 계정 및 데이터 삭제 요청</h1>
+  <p class="meta">앱: 다시봄 (DasiBom) — Android 패키지 <code>kr.hamankorea.dasibom</code> · iOS 번들 <code>kr.hamankorea.dasibom</code> · 개발자: 하만코리아 (HamanKorea)</p>
+
+  <div class="callout">
+    <b>한눈에 보기</b> — 「다시봄」은 <b>Google · Apple · 카카오 로그인으로만</b> 이용하는 개인회생·파산 준비 가이드 앱입니다(게스트 모드 없음).
+    계정과 관련 기록은 언제든 <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a>로 삭제를 요청할 수 있습니다. 요청을 확인한 뒤 지체 없이(영업일 기준 3일 이내) 삭제하고 회신해 드립니다.
+  </div>
+
+  <h2>1. 계정 삭제 요청 방법</h2>
+  <ol>
+    <li><b>메일 보내기</b> — <a href="mailto:contact@hamankorea.me?subject=%5B다시봄%5D%20계정%20삭제%20요청">contact@hamankorea.me</a>로 제목을 <b>[다시봄] 계정 삭제 요청</b>으로 하여 메일을 보내 주세요. 본문에 로그인에 사용한 소셜 계정(Google · Apple · 카카오)을 적어 주시면 됩니다.</li>
+    <li><b>본인 확인</b> — 로그인 제공자 기준으로 요청한 계정을 확인합니다. 추가로 개인정보를 요구하지 않습니다.</li>
+    <li><b>삭제 및 회신</b> — 확인 후 계정과 관련 기록을 지체 없이(영업일 기준 3일 이내) 삭제하고, 처리 완료를 메일로 알려드립니다.</li>
+  </ol>
+  <p>앱 내에서 <b>로그아웃</b>하면 기기에 저장된 입력 내용이 지워지고, <b>앱을 삭제</b>하면 기기 내 저장 데이터가 모두 삭제됩니다.</p>
+
+  <h2>2. 삭제되는 데이터</h2>
+  <table>
+    <tr><th>데이터</th><th>내용</th><th>처리</th></tr>
+    <tr><td>계정 가명 ID</td><td>Google · Apple · 카카오가 확인한 계정 고유 식별자(sub)를 SHA-256 해시로 바꾼 값. 이름·이메일·전화번호 원문은 수집하지 않습니다.</td><td>삭제 요청 처리 시 즉시 삭제</td></tr>
+    <tr><td>서류 진행 상태</td><td>무작위 <code>client_id</code>와 서류별 진행률</td><td>삭제 요청 처리 시 즉시 삭제</td></tr>
+    <tr><td>기기 내 저장 정보</td><td>사연 인터뷰·진단 입력값, 채무·소득·가구 정보, 우편물 판독 결과, 일정·체크리스트, 서류 진행률 (기기 저장소)</td><td>앱 내 로그아웃 또는 앱 삭제 시 즉시 삭제 (서버에 저장되지 않음)</td></tr>
+    <tr><td>서류 · 우편물 업로드 내용</td><td>판독·초안 생성을 위해 올린 문서와 입력값</td><td>서버에 저장하지 않음 — 처리 직후 임시 파일 즉시 삭제</td></tr>
+  </table>
+
+  <h2>3. 보관 기간 및 예외</h2>
+  <ul>
+    <li>삭제 요청이 처리되면 위 데이터는 지체 없이 파기하며, 별도로 추가 보관하지 않습니다.</li>
+    <li>삭제되지 않는 항목: Google AdMob SDK가 수집하는 광고 ID · 기기 정보 · 광고 상호작용 정보는 Google의 개인정보처리방침에 따라 처리되며, 이용자는 기기 설정에서 광고 ID를 재설정하거나 삭제할 수 있습니다.</li>
+  </ul>
+
+  <h2>4. 문의</h2>
+  <p>하만코리아 · 대표 조철범 · 사업자등록번호 203-12-96262 · 충남 아산시<br />
+  이메일: <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> · <a href="https://hamankorea.me/contact/">https://hamankorea.me/contact/</a><br />
+  개인정보처리방침: <a href="privacy.html">다시봄 개인정보처리방침</a></p>
+
+  <footer>하만코리아 · 대표 조철범 · 사업자등록번호 203-12-96262 · 충남 아산시 · contact@hamankorea.me</footer>
+
+  <hr />
+
+  <section id="en" lang="en">
+    <h1>DasiBom — Account &amp; Data Deletion Request</h1>
+    <p class="meta">App: DasiBom (다시봄) — Android package <code>kr.hamankorea.dasibom</code> · iOS bundle <code>kr.hamankorea.dasibom</code> · Developer: HamanKorea</p>
+    <div class="callout">
+      <b>At a glance</b> — DasiBom is a personal rehabilitation/bankruptcy preparation guide that can only be used by signing in with <b>Google, Apple, or Kakao</b> (no guest mode). You can request deletion of your account and related records at any time at <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a>. We verify the request and delete the data without delay (within 3 business days) and reply by email.
+    </div>
+    <h2>1. How to request account deletion</h2>
+    <ol>
+      <li><b>Send an email</b> to <a href="mailto:contact@hamankorea.me?subject=%5BDasiBom%5D%20Account%20deletion%20request">contact@hamankorea.me</a> with the subject <b>[DasiBom] Account deletion request</b>. Mention the social account you signed in with (Google, Apple, or Kakao).</li>
+      <li><b>Verification</b> — we confirm the account by its sign-in provider. We do not ask for additional personal information.</li>
+      <li><b>Deletion and reply</b> — we delete the account and related records without delay (within 3 business days) and confirm by email.</li>
+    </ol>
+    <p><b>Signing out</b> clears the data entered on your device; <b>uninstalling the app</b> deletes all locally stored data.</p>
+    <h2>2. Data that is deleted</h2>
+    <table>
+      <tr><th>Data</th><th>Details</th><th>Handling</th></tr>
+      <tr><td>Pseudonymous account ID</td><td>The account subject from Google / Apple / Kakao sign-in, stored only as a SHA-256 hash. We do not collect your name, email address, or phone number.</td><td>Deleted immediately upon processing</td></tr>
+      <tr><td>Document progress</td><td>Random <code>client_id</code> and per-document progress</td><td>Deleted immediately upon processing</td></tr>
+      <tr><td>On-device data</td><td>Interview and diagnosis inputs, debt/income/household data, notice readings, dates, checklists, document progress (local storage)</td><td>Deleted on sign-out or app deletion (not stored on our server)</td></tr>
+      <tr><td>Uploaded documents and notices</td><td>Documents and values you submitted for reading or drafts</td><td>Not stored on the server — temporary files deleted right after processing</td></tr>
+    </table>
+    <h2>3. Retention period and exceptions</h2>
+    <ul>
+      <li>Once processed, the data above is destroyed without delay and no additional copies are kept.</li>
+      <li>Not deleted: advertising ID, device information, and ad interaction data collected by the Google AdMob SDK are handled under Google's privacy policy; you can reset or delete the advertising ID in your device settings.</li>
+    </ul>
+    <h2>4. Contact</h2>
+    <p>HamanKorea · Representative Chulbum Jo · Business Registration No. 203-12-96262 · Asan-si, Chungcheongnam-do, Republic of Korea<br />
+    Email: <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> · <a href="https://hamankorea.me/contact/">https://hamankorea.me/contact/</a><br />
+    Privacy Policy: <a href="privacy.html">DasiBom Privacy Policy</a></p>
+  </section>
+
+  <hr />
+
+  <section id="ja" lang="ja">
+    <h1>ダシボム — アカウント・データ削除の申請</h1>
+    <p class="meta">アプリ: ダシボム (DasiBom / 다시봄) — Android パッケージ <code>kr.hamankorea.dasibom</code> · iOS バンドル <code>kr.hamankorea.dasibom</code> · 開発者: HamanKorea</p>
+    <div class="callout">
+      <b>概要</b> — 「ダシボム」は <b>Google・Apple・Kakao のいずれかのログイン</b>でのみ利用できる個人再生・破産の準備ガイドです（ゲストモードなし）。アカウントと関連記録はいつでも <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> まで削除をご依頼いただけます。確認後、遅滞なく（3 営業日以内に）削除し、メールでご連絡します。
+    </div>
+    <h2>1. アカウント削除の申請方法</h2>
+    <ol>
+      <li><b>メールで申請</b> — <a href="mailto:contact@hamankorea.me?subject=%5B%E3%83%80%E3%82%B7%E3%83%9C%E3%83%A0%5D%20%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E5%89%8A%E9%99%A4%E4%BE%9D%E9%A0%BC">contact@hamankorea.me</a> に件名 <b>[ダシボム] アカウント削除依頼</b> でメールを送信してください。ログインに使用したアカウント（Google・Apple・Kakao）をご記載ください。</li>
+      <li><b>本人確認</b> — ログイン提供者を基準に申請アカウントを確認します。追加の個人情報はお求めしません。</li>
+      <li><b>削除と返信</b> — 確認後、アカウントと関連記録を遅滞なく（3 営業日以内に）削除し、完了をメールでお知らせします。</li>
+    </ol>
+    <h2>2. 削除されるデータ</h2>
+    <table>
+      <tr><th>データ</th><th>内容</th><th>処理</th></tr>
+      <tr><td>仮名アカウント ID</td><td>Google・Apple・Kakao が確認したアカウント固有識別子（sub）を SHA-256 ハッシュに変換した値。氏名・メール・電話番号の原文は収集しません。</td><td>削除処理時に直ちに削除</td></tr>
+      <tr><td>書類の進行状況</td><td>ランダムな <code>client_id</code> と書類ごとの進行率</td><td>削除処理時に直ちに削除</td></tr>
+      <tr><td>端末内保存データ</td><td>インタビュー入力、診断結果、債務・所得・世帯情報、郵便物の読取結果、日程・チェックリスト、書類の進行率（端末ストレージ）</td><td>ログアウトまたはアプリ削除で直ちに削除（サーバーには保存しません）</td></tr>
+      <tr><td>アップロードした書類・郵便物</td><td>読取・草案作成のため送信した書類と入力値</td><td>サーバーに保存しません — 処理後すみやかに一時ファイルを削除</td></tr>
+    </table>
+    <h2>3. 保管期間と例外</h2>
+    <ul>
+      <li>削除処理後、上記のデータは遅滞なく破棄し、別途保管はしません。</li>
+      <li>削除されない項目: Google AdMob SDK が収集する広告 ID・端末情報・広告インタラクション情報は Google のプライバシーポリシーに従って処理されます。端末の設定から広告 ID をリセット・削除できます。</li>
+    </ul>
+    <h2>4. お問い合わせ</h2>
+    <p>HamanKorea · 代表 チョ・チョルボム · 事業者登録番号 203-12-96262 · 大韓民国 忠清南道 牙山市<br />
+    メール: <a href="mailto:contact@hamankorea.me">contact@hamankorea.me</a> · <a href="https://hamankorea.me/contact/">https://hamankorea.me/contact/</a><br />
+    プライバシーポリシー: <a href="privacy.html">ダシボム プライバシーポリシー</a></p>
+  </section>
+</body>
+</html>
